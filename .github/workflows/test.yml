@@ -54,6 +54,7 @@ jobs:
       - name: Ordinary group prefetch, live ref checks and push spacing
         run: |
           bash tests/test_git_merge_prefetch.sh
+          bash tests/test_git_merge_slot_heads.sh .
           bash tests/test_git_merge_push_clock.sh
           bash tests/test_git_merge_race_retry.sh
       - name: Backlog checkout reuse
