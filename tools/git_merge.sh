@@ -1331,7 +1331,7 @@ shared_turn_ready() {
 }
 
 prefetch_shared_turn() {
-  local now remaining next_probe=0 considered=0 handoff_request mode minimum turn_clock
+  local now remaining next_probe=0 considered=0 warm_slots=0 handoff_request mode minimum turn_clock
   local -a REQS group_refs alt_prs
   local OMA_ORDINARY_GROUP_TURN=1
   if [[ $RID == *.handoff ]] || group_receipt_mode; then OMA_ORDINARY_GROUP_TURN=0; fi
@@ -1346,13 +1346,34 @@ prefetch_shared_turn() {
     now=$(date +%s) && remaining=$(writer_gap_remaining "$now") || return 0
     # the early turn has passed with a small group: prefetch against the plain turn
     if (( remaining <= 0 )); then remaining=$(OMA_ORDINARY_GROUP_TURN=0 writer_gap_remaining "$now") || return 0; fi
+    # After a failed network prefetch the early turn may have passed while
+    # the ordinary turn still has slack. Re-read the clock and spool before
+    # one local-only transfer. Never use the failed fetch's main or prefix.
+    if (( warm_slots && remaining >= 24 )); then
+      warm_slots=0
+      read_group snapshot
+      if (( ! handoff_request && ${#REQS[@]} >= 4 && ${#REQS[@]} <= 11 )) &&
+          ! filtered_group_enabled; then
+        local -A warmed=()
+        local -a additions=("${group_refs[@]:1}")
+        if prefetch_growth_slots "$(( now + remaining ))" 2>/dev/null; then
+          gm_count gmwarm hit
+        else
+          gm_count gmwarm failed
+        fi
+      fi
+    fi
     if (( ! considered && now >= next_probe && remaining >= 5 && remaining <= FETCH_TIMEOUT + 2 )); then
       read_group snapshot
       if (( ${#REQS[@]} && ! handoff_request )) && ! filtered_group_enabled; then
         # Only one network prefetch per turn. A small filtered group can
         # outgrow its policy while waiting, in which case it needs this path.
         considered=1
-        if prefetch_paced_batch "$(( now + remaining ))" 2>/dev/null; then shared_paced=1; fi
+        if prefetch_paced_batch "$(( now + remaining ))" 2>/dev/null; then
+          shared_paced=1
+        elif (( OMA_ORDINARY_GROUP_TURN )); then
+          warm_slots=1
+        fi
       else
         next_probe=$((now + 8))
       fi

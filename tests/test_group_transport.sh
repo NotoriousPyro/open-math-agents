@@ -121,6 +121,49 @@ $G config --unset pack.window
   [[ ! -e $MYREPO/objects/info/alternates && -z $($G show-ref || :) ]]
 )
 
+# Let the first remote prefetch fail. The leader gets one local opportunity
+# on a later clock reading. No results or speculative chain may be published.
+(
+  source <(sed -n '/^prefetch_shared_turn() {/,/^}/p' "$writer")
+  mkdir -p "$GITHUB_WORKSPACE/work_2"
+  cd "$GITHUB_WORKSPACE/work_2"
+  git init -q base
+  MYREPO=$($G rev-parse --absolute-git-dir)
+  $G remote add origin "file://$origin"
+  RID=1 FETCH_TIMEOUT=90 OMA_WRITER_CLOCK=$PWD/clock
+  echo 1 > clock
+  group_receipt_mode() { return 1; }
+  writer_gap_remaining() { if (( ticks )); then echo "$slack"; else echo 60; fi; }
+  shared_turn_ready() { (( ticks >= 3 )); }
+  sleep() { ticks=$((ticks + 1)); }
+  fetch_paced_refs() { echo remote >> calls; return 1; }
+  gm_count() { echo "$1 $2" >> counts; }
+  timeout() {
+    echo local >> calls
+    [[ ${fail:-0} == 0 ]] || return 124
+    command timeout "$@"
+  }
+  check_wait() {
+    local ticks=0 slack=$1 fail=$2
+    : > calls; : > counts
+    prefetch_shared_turn
+    [[ $(cat calls) == "$3" && ! -e prepared && ! -e "$Q/res/1" ]]
+  }
+  check_wait 20 0 remote
+  check_wait 60 1 $'remote\nlocal'
+  grep -qx 'gmwarm failed' counts
+  check_wait 60 0 $'remote\nlocal'
+  grep -qx 'gmwarm hit' counts
+  for i in {1..9}; do $G --no-lazy-fetch cat-file -e "${heads[i]}^{commit}"; done
+  [[ -z $($G show-ref || :) && ! -e $MYREPO/objects/info/alternates ]]
+  read_group snapshot
+  confirm_paced_refs
+  [[ ${REQS[*]} == '1 3 4 5 6 7 8 9' && $(cat deferred) == 'DEFER 2' ]]
+  git -C "$GITHUB_WORKSPACE/base_9/.git" update-ref -d refs/oma/req/9
+  check_wait 60 0 remote
+  git -C "$GITHUB_WORKSPACE/base_9/.git" update-ref refs/oma/req/9 "${heads[9]}"
+)
+
 remote_growth 20
 [[ ! -s local_fetch ]]
 ( timeout() { return 124; }; remote_growth 60 )
