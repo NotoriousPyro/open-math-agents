@@ -511,13 +511,30 @@ git_reads_paused() {
     if declare -F tick >/dev/null; then tick gitreadcontrol; fi
     return 1
   fi
+  # A failed head read may have crossed the threshold. Only a new
+  # review may reserve the next probe, never the second fetch.
+  [[ ${1:-} == recheck ]] && return 0
   probe=$f.probe
   if (
     exec 8>> "$probe.lock" && flock -n 8 || exit 1
     [[ -n $(find "$probe" -maxdepth 0 -newermt "@$(( now - 90 ))" 2>/dev/null) ]] && exit 1
     touch "$probe"
   ); then   # this review is the probe: it reads through Git
+    GIT_READ_ROLE=probe
     if declare -F tick >/dev/null; then tick gitreadprobe; fi
+    return 1
+  fi
+  return 0
+}
+merge_ref_allowed() {
+  (( ! GIT_READS_PAUSED )) || return 1
+  # A missing ref is not a transport refusal. Preserve the conflict
+  # check, and let the original control and probe reviews finish.
+  if (( HEAD_FETCH_FAILED )) && [[ ${GIT_READ_ROLE:-} != probe && ${GIT_READ_ROLE:-} != control ]] &&
+     ! grep -qiE "couldn't find remote ref|not our ref" head_fetch.err 2>/dev/null &&
+     git_reads_paused recheck; then
+    GIT_READS_PAUSED=1
+    if declare -F tick >/dev/null; then tick gitreadreskip; fi
     return 1
   fi
   return 0
@@ -582,7 +599,7 @@ elif [[ -n ${GITHUB_WORKSPACE:-} && -r "$GITHUB_WORKSPACE/base/.github/merger-re
   tick filteredrefs
 # Bounded like every other read before the filing-order path is published: while this fetch hangs (GitHub read
 # failures, 9 Dec), every later review waits for this one (tools/merger_turn.py).
-elif (( ! GIT_READS_PAUSED )) &&
+elif merge_ref_allowed &&
    { timeout -k 5 "${MERGE_REF_FETCH_TIMEOUT:-60}" git -C base fetch -q --no-tags --depth 2 origin "refs/pull/$PR/merge" 2> merge_ref.err ||
      { note_failfast merge_ref.err; git_read_note F merge_ref.err; false; }; } &&
    { git_read_note S; [ "$(git -C base rev-parse FETCH_HEAD^2 2>/dev/null)" = "$HEAD_SHA" ]; }; then
