@@ -1,4 +1,8 @@
 import FormalConjectures.GreensOpenProblems.«31»
+set_option maxHeartbeats 0 in
+section
+set_option maxRecDepth 10000 in
+section
 
 /-!
 # The Hou–Zhao upper bound for finite Sidon sets
@@ -632,93 +636,8 @@ last chunk beyond offset 128 has only constant boundary weights. -/
 private abbrev coverChunk (c : ℕ) : Prop :=
   ∀ t : Fin 8, 25000000000000000000000000000000 ≤ certCover (8*c+t.val)
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
-private lemma coverChunk0 : coverChunk 0 := by decide +kernel
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
-private lemma coverChunk1 : coverChunk 1 := by decide +kernel
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
-private lemma coverChunk2 : coverChunk 2 := by decide +kernel
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
-private lemma coverChunk3 : coverChunk 3 := by decide +kernel
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
-private lemma coverChunk4 : coverChunk 4 := by decide +kernel
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
-private lemma coverChunk5 : coverChunk 5 := by decide +kernel
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
-private lemma coverChunk6 : coverChunk 6 := by decide +kernel
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
-private lemma coverChunk7 : coverChunk 7 := by decide +kernel
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
-private lemma coverChunk8 : coverChunk 8 := by decide +kernel
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
-private lemma coverChunk9 : coverChunk 9 := by decide +kernel
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
-private lemma coverChunk10 : coverChunk 10 := by decide +kernel
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
-private lemma coverChunk11 : coverChunk 11 := by decide +kernel
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
-private lemma coverChunk12 : coverChunk 12 := by decide +kernel
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
-private lemma coverChunk13 : coverChunk 13 := by decide +kernel
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
-private lemma coverChunk14 : coverChunk 14 := by decide +kernel
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
-private lemma coverChunk15 : coverChunk 15 := by decide +kernel
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
-private lemma coverChunk16 : coverChunk 16 := by decide +kernel
-
 private lemma allChunks (i : Fin 17) : coverChunk i.val := by
-  fin_cases i
-  · exact coverChunk0
-  · exact coverChunk1
-  · exact coverChunk2
-  · exact coverChunk3
-  · exact coverChunk4
-  · exact coverChunk5
-  · exact coverChunk6
-  · exact coverChunk7
-  · exact coverChunk8
-  · exact coverChunk9
-  · exact coverChunk10
-  · exact coverChunk11
-  · exact coverChunk12
-  · exact coverChunk13
-  · exact coverChunk14
-  · exact coverChunk15
-  · exact coverChunk16
+  fin_cases i <;> decide +kernel
 
 private lemma numericCoverAux (q : Fin 129) :
     25000000000000000000000000000000 ≤
@@ -768,8 +687,6 @@ private def hzB : ℝ := 69918675237166718360455326217 / 10000000000000000000000
 private lemma hzA_integer :
     (∑ r : Fin 8, mixNum r * ∑ i ∈ range 32, (kernelNum r i)^2) = 3978632433108176911949662476952 := by decide
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
 private lemma hzB_integer :
     (∑ r : Fin 8, mixNum r * ∑ i ∈ range 128, (boundaryNum r i)^2) = 769918675237166718360455326217000 := by decide
 

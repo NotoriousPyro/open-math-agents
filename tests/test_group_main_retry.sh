@@ -2,7 +2,7 @@
 # Exercise fetch_group without a remote. Only a mixed request can be narrowed.
 set -euo pipefail
 cd "$(dirname "$0")/.."
-source <(sed -n '/^fetch_group() {/,/^}/p' tools/git_merge.sh)
+source <(sed -n '/^gm_tick() {/,/^}/p; /^gm_count() {/,/^}/p; /^fetch_group() {/,/^}/p' tools/git_merge.sh)
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 cd "$tmp"
