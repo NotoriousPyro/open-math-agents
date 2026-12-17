@@ -56,6 +56,7 @@ jobs:
           bash tests/test_git_merge_prefetch.sh
           bash tests/test_git_merge_push_clock.sh
           bash tests/test_git_merge_race_retry.sh
+          bash tests/test_group_main_retry.sh
       - name: Backlog checkout reuse
         run: bash tests/test_backlog_checkout.sh
       - name: Check idle polling, review read fallbacks and group transport
