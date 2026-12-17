@@ -73,6 +73,31 @@ $G config pack.window 3
 wave 60
 [[ -s local_fetch && $(cat local_fetch) != *'fetch.unpackLimit'* ]]
 $G config --unset pack.window
+# Exercise the pack policy independently of the growth-wave size limit.
+(
+  pins=()
+  timeout() {
+    local arg
+    for arg in "$@"; do
+      if [[ $arg == file://*/gm-objects.* ]]; then
+        git --git-dir="${arg#file://}" config --get pack.window > window || :
+      fi
+    done
+    echo "$*" > local_fetch
+    command timeout "$@"
+  }
+  for i in {1..41}; do
+    pins+=("$i"$'\t'"${heads[1]}"$'\t'"$GITHUB_WORKSPACE/base_1/.git")
+    case $i in
+      3|8|12|40)
+        fetch_slot_batch "${pins[@]}"
+        [[ $(cat window) == 1 && $(cat local_fetch) == *'fetch.unpackLimit=8'* ]] ;;
+      41)
+        fetch_slot_batch "${pins[@]}"
+        [[ ! -s window && $(cat local_fetch) != *'fetch.unpackLimit'* ]] ;;
+    esac
+  done
+)
 remote_growth 20
 [[ ! -s local_fetch ]]
 ( timeout() { return 124; }; remote_growth 60 )

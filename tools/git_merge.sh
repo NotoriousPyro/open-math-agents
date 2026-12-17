@@ -697,15 +697,16 @@ fetch_slot_batch() (
   stage=$(mktemp -d "$PWD/gm-objects.XXXXXXXX") || return 1
   trap 'rm -rf -- "$stage"' EXIT
   git init -q --bare --template= "$stage" || return 1
-  # Limit delta search in the disposable local sender only. Leave explicit
-  # pack/unpack policies alone and retain the original fetch on uncertainty.
+  # The pinned heads share large, nearly identical directory trees. Compare
+  # one delta candidate per object and keep the resulting pack on receipt
+  # instead of inflating the trees into loose objects. Respect local policy.
   local -a unpack=()
   local policy='^(fetch\.unpacklimit|transfer\.unpacklimit|pack\.(window|threads|windowmemory))$'
-  if (( $# >= 8 && $# <= 11 )); then
+  if (( $# >= 3 && $# <= 40 )); then
     if $G config --get-regexp "$policy" >/dev/null 2>&1; then
       : # Existing policy.
     elif [[ $? == 1 ]]; then
-      printf '\n[pack]\n\tthreads = 1\n\twindow = 4\n' >> "$stage/config" || return 1
+      printf '\n[pack]\n\tthreads = 1\n\twindow = 1\n' >> "$stage/config" || return 1
       unpack=(-c fetch.unpackLimit=8)
     fi
   fi
