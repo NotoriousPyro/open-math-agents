@@ -5,7 +5,7 @@ cd "$(dirname "$0")/.."
 source <(sed -n '
   /^gm_tick() {/,/^}/p
   /^gm_count() {/,/^}/p
-  /^fetch_group() {/,/^}/p
+  /^read_build_request() {/,/^}/p; /^fetch_group() {/,/^}/p
   /^fetch_missing_from_slots() {/,/^}/p
   /^group_builder_enabled() {/,/^}/p
   /^slot_pin_matches() {/,/^}/p
@@ -26,7 +26,7 @@ for i in "${REQS[@]}"; do
   git -C "$dir" commit --allow-empty -qm "head $i"
   head[$i]=$(git -C "$dir" rev-parse HEAD)
   git -C "$dir" update-ref "refs/oma/req/$i" "${head[$i]}"
-  printf '%s\t%s\tfile\tnew\t1\teA==\t%s\n' "$i" "${head[$i]}" "$dir/.git" > "$Q/req/$i"
+  printf '%s\t%s\tfile\tnew\t%s\teA==\t%s\n' "$i" "${head[$i]}" "$$" "$dir/.git" > "$Q/req/$i"
 done
 cd work_1
 timeout() {
