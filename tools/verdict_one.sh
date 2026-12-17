@@ -998,6 +998,23 @@ recent_runner_main() {  # sets RECENT_MAIN, or RECENT_MISS to why it was not usa
   [[ $(git -C "$root/base" rev-parse --verify -q HEAD) == "$sha" ]] || { RECENT_MISS=headmoved; return 1; }
   RECENT_MAIN=$sha
 }
+# A slot can already contain exactly the required lint inputs. Only reuse
+# ordinary tracked entries. In particular, skip-worktree and assume-unchanged
+# can hide edits from diff-index. Any doubt takes the normal checkout path.
+lint_inputs_ready() (
+  set -o pipefail
+  local rev=$1
+  local -a paths=(content/proposals data reductions statements)
+  local -a g=(git --no-lazy-fetch -C base -c core.fsmonitor=false)
+  [[ ! -e base/.git/index.lock ]] || return 1
+  local dirs
+  dirs=$("${g[@]}" ls-tree -d --name-only "$rev" -- "${paths[@]}") &&
+    [[ $dirs == $'content/proposals\ndata\nreductions\nstatements' ]] || return 1
+  "${g[@]}" diff-index --quiet --cached --no-renames "$rev" -- "${paths[@]}" &&
+    "${g[@]}" diff-index --quiet --no-renames "$rev" -- "${paths[@]}" &&
+    "${g[@]}" ls-files -v --cached --others --directory -- "${paths[@]}" |
+      LC_ALL=C awk '!/^H / {exit 1} END {if (!NR) exit 1}'
+)
 # main ($1) provably has no content/proposals: its root and content trees are read here without a lazy fetch (an
 # unreadable tree is "unknown", never "absent")
 main_lacks_proposals() {
@@ -1117,10 +1134,14 @@ if [ "$VERDICT" = "accepted" ]; then
     tick lintremote
   fi
   if [[ -n $lint_main ]]; then
-    git -C base checkout -q "$lint_main" -- statements reductions data 2>/dev/null && lint_base_ready=1
-    lint_props=0   # 1: content/proposals checked out, 2: main has none
-    if git -C base checkout -q "$lint_main" -- content/proposals 2>/dev/null; then lint_props=1
-    elif main_lacks_proposals "$lint_main"; then lint_props=2; fi
+    if lint_inputs_ready "$lint_main" 2>/dev/null; then
+      lint_base_ready=1; lint_props=1; tick lintclean
+    else
+      git -C base checkout -q "$lint_main" -- statements reductions data 2>/dev/null && lint_base_ready=1
+      lint_props=0   # 1: content/proposals checked out, 2: main has none
+      if git -C base checkout -q "$lint_main" -- content/proposals 2>/dev/null; then lint_props=1
+      elif main_lacks_proposals "$lint_main"; then lint_props=2; fi
+    fi
     (( lint_base_ready && lint_props && lint_live_main )) && lint_main_live=1   # only a complete live tree may reject
     if (( lint_props == 1 )) && [[ -n $WRITER_ADMISSION ]] && (( lint_base_ready )); then
       printf '%s\n' "$lint_main" > writer-lint-base
