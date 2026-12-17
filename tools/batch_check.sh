@@ -635,11 +635,13 @@ fetch_deadline() {
 fetch_heads() {  # $1 rows "pr head"
   local offset; local -a refs=() chunk=() named=()
   mapfile -t refs < <(awk '{print "+" $2 ":refs/oma/h/" $1}' "$1")
-  for (( offset=0; offset<${#refs[@]}; offset+=400 )); do
+  local head_size=400
+  if [[ ${CMD:-} == worker && ${DESCRIBE_EXTRA:-0} == 1 ]] && (( ${#refs[@]} <= 448 )); then head_size=448; fi
+  for (( offset=0; offset<${#refs[@]}; offset+=head_size )); do
     if past_deadline || (( ${HEAD_DEADLINE:-0} > 0 && $(date -u +%s) >= HEAD_DEADLINE )); then
       log "heads: deadline reached, $(( ${#refs[@]} - offset )) heads left unfetched"; return 0
     fi
-    chunk=("${refs[@]:offset:400}")
+    chunk=("${refs[@]:offset:head_size}")
     # depth 2: the head and its parent, nothing older, whatever history a head brings (each fetch cut at 300 s, 120 s
     # in the census's discovery, or at what is left before the earlier of HEAD_DEADLINE and BATCH_DEADLINE; one cut
     # there ends the heads' fetching, the fallback too)
@@ -665,12 +667,14 @@ probe_merges() {  # $1 rows "pr head merge", $2 main (in $BC/graph.git); prints 
       git -C "$store" config remote.origin.promisor true && git -C "$store" config remote.origin.partialclonefilter tree:0 || return 1
   fi
   mapfile -t refs < <(awk '{print "+" $3 ":refs/oma/m/" $1}' "$1")
-  for (( offset=0; offset<${#refs[@]}; offset+=400 )); do
+  local probe_size=400
+  if [[ ${CMD:-} == worker && ${DESCRIBE_EXTRA:-0} == 1 ]] && (( ${#refs[@]} <= 448 )); then probe_size=448; fi
+  for (( offset=0; offset<${#refs[@]}; offset+=probe_size )); do
     if past_deadline; then log "heads: deadline reached, $(( ${#refs[@]} - offset )) merge commits not probed" >&2; break; fi
     # a chunk that fails (a commit no longer advertised) is simply not judged from its heads: today's path takes it.
     # One that times out ends the probe: a slow GitHub is not asked twice for the same rows (probe, then merge fetch).
     local t; t=$(cut_secs "${BATCH_DEADLINE:-0}" 120); (( t > 0 )) || break
-    rc=0; timeout -k 5 "$t" git -C "$store" fetch -q --no-tags --depth 2 --filter=tree:0 origin "${refs[@]:offset:400}" 2>/dev/null || rc=$?
+    rc=0; timeout -k 5 "$t" git -C "$store" fetch -q --no-tags --depth 2 --filter=tree:0 origin "${refs[@]:offset:probe_size}" 2>/dev/null || rc=$?
     if (( rc == 124 || rc == 137 )); then log "heads: merge probe timed out, $(( ${#refs[@]} - offset )) merge commits fetched as before" >&2; break; fi
   done
   local -a skip=()
@@ -716,7 +720,7 @@ describe_merge_heads() {
     "$BC/merge_fresh.txt" "$BC/merge_described.txt" > "$BC/merge_proved.tsv"
   : > "$BC/merge_proved.txt"
   cut -f2 "$BC/merge_proved.tsv" | git --no-lazy-fetch -C "$WS" log --no-walk=unsorted --stdin --format='%H %ct' > "$BC/merge_times.txt" 2>/dev/null
-  awk -F'\t' -v meta="$BC/meta.tsv" -v via="$BC/via-head.tsv" -v proved="$BC/merge_proved.txt" \
+  awk -F'\t' -v meta="${staged_meta:-$BC/meta.tsv}" -v via="$BC/via-head.tsv" -v proved="$BC/merge_proved.txt" \
       'FILENAME == ARGV[1] {split($0, f, " "); t[f[1]] = f[2]; next}
        ($2 in t) {print $1 "\t" $2 "\t" t[$2] "\t1\t" $3 "\t1" >> meta; print $1 "\t" $2 >> via; print $1 >> proved}' \
     "$BC/merge_times.txt" "$BC/merge_proved.tsv"
@@ -778,9 +782,10 @@ fetch_batch_refs() {
   mapfile -t refs < <(awk '$1 ~ /^[0-9]+$/ && length($3) == 40 && $3 ~ /^[0-9a-f]+$/ {
     print "+" $3 ":refs/oma/m/" $1
   }' "$BC/missing.txt")
-  # A receipt-enabled window can add up to 48 references. Keep its one fetch.
+  # Either bounded window can add up to 48 references. Keep its one fetch.
   local chunk_size=400
-  if [[ $CMD == worker ]] && hf_dynamic && (( ${#refs[@]} <= 448 )); then chunk_size=448; fi
+  if [[ $CMD == worker ]] && (( ${#refs[@]} <= 448 )) &&
+     { hf_dynamic || [[ ${DESCRIBE_EXTRA:-0} == 1 ]]; }; then chunk_size=448; fi
   for (( offset=0; offset<${#refs[@]}; offset+=chunk_size )); do
     if past_deadline; then log "batch: deadline reached, $(( ${#refs[@]} - offset )) merge refs left unfetched"; return 0; fi
     chunk=("${refs[@]:offset:chunk_size}")
@@ -847,10 +852,47 @@ describe() {
     "$reviewed" "$BC/rej.tsv" "$BC/meta.tsv" "$other" "$exact" "$heads" "$recheck" "$BC/open.txt" > "$BC/new.txt"
   if [[ -n "$report" ]]; then touch "$BC/routes.logged"; fi
   describe_window
-  describe_pending
+  if [[ $DESCRIBE_EXTRA == 1 ]]; then
+    # Stage descriptions away from both the selector and the artifact writer.
+    # Preserve the snapshot: describe_pending removes synthetic refs from new.txt.
+    local staged_meta="$BC/expanded-meta.tsv"
+    : > "$staged_meta" || return 1
+    cp "$BC/new.txt" "$BC/expanded-refs.txt" || return 1
+    describe_pending
+    commit_descriptions
+  else
+    describe_pending
+  fi
+}
+
+commit_descriptions() {
+  # A missing, ambiguous or incomplete diff anywhere in this window suppresses
+  # all extras. Only ordinary rows are retained then. Never promote a partial
+  # prefix or mark an unconfirmed extra as tried.
+  awk -F '\t' -v complete="$(wc -l < "$BC/expanded-meta.tsv")" '
+    FILENAME == ARGV[1] {
+      split($0, ref, " ")
+      if (ref[3] in idx) bad = 1
+      idx[ref[3]] = ++total
+      head[ref[3]] = ref[2]
+      next
+    }
+    {
+      if (!($1 in idx) || ++seen[$1] != 1 || NF != 6 || head[$1] != $2 ||
+          $3 !~ /^[0-9]+$/ || length($3) > 12 || $4 !~ /^[1-9][0-9]*$/ ||
+          $6 !~ /^[01]$/ || ($4 == 1 && $5 == "")) bad = 1
+      if (($1 in idx) && idx[$1] <= 400) print
+      else extra[++n] = $0
+    }
+    END {
+      if (!bad && total > 400 && total <= 448 && FNR == total && complete + 0 == total)
+        for (i = 1; i <= n; i++) print extra[i]
+    }' "$BC/expanded-refs.txt" "$BC/expanded-meta.tsv" >> "$BC/meta.tsv"
 }
 
 DESCRIBE_MORE=0
+DESCRIBE_EXTRA=0
+staged_meta=
 # At most BATCH_DESCRIBE_MAX rows a pass, oldest pull requests first (open.txt is sorted by number), so a shard starts
 # checking minutes after it starts instead of after describing every open pull request (9 Dec, run 48288171286: ~22,600
 # merge refs per shard, the describe pass reached the job deadline 47 min in, one check per shard). The next pass (every
@@ -862,6 +904,7 @@ describe_window() {
   # oldest-first walk, continuing immediately when a window yields no pick.
   local max=${BATCH_DESCRIBE_MAX:-400} tried="$BC/describe_tried.txt"
   DESCRIBE_MORE=0
+  DESCRIBE_EXTRA=0
   [[ $max =~ ^[0-9]{1,6}$ ]] || max=400
   (( max > 0 )) && [[ -s $BC/new.txt ]] && (( $(wc -l < "$BC/new.txt") > max )) || return 0
   touch "$tried" || return 0
@@ -889,9 +932,22 @@ describe_window() {
       awk -v limit="$max" 'NR > limit && n < 48 && index(ENVIRON["BATCH_HF_HOLD"], "|" $1 "@" $2 "|") {print; n++}' \
         "$BC/new_window.txt" >> "$BC/new.txt.w" || return 0
     fi
+  elif [[ ${CMD:-} == worker && $max == 400 && ${SHARDS:-} == 64 &&
+          ${BATCH_HF_MODE:-off} == off && -z ${BATCH_HF_HOLD:-} &&
+          -z ${BATCH_HF_LOCAL_HOLD:-} && -z ${BATCH_HF_INDEX_SHA256:-} &&
+          -z ${BATCH_HF_CAMPAIGN_SHA256:-} && -f $WS/tools/hf_discovery.py ]] &&
+       cmp -s "$BC/new.txt" "$BC/new_window.txt"; then
+    # Extend the oldest-first prefix only, never jump to a later hint.
+    # The worker still derives the diff and owner for every candidate.
+    if python3 -I "$WS/tools/hf_discovery.py" "$BC/new_window.txt" "$SHARD" > "$BC/extra.txt" &&
+       [[ -s $BC/extra.txt ]] &&
+       cat "$BC/new.txt.w" "$BC/extra.txt" > "$BC/expanded.txt" &&
+       mv "$BC/expanded.txt" "$BC/new.txt.w"; then
+      DESCRIBE_EXTRA=1
+    fi
   fi
   mv "$BC/new.txt.w" "$BC/new.txt" &&
-    awk '{print $1 " " $3}' "$BC/new.txt" >> "$tried"
+    awk -v extra="$DESCRIBE_EXTRA" '!extra || NR <= 400 {print $1 " " $3}' "$BC/new.txt" >> "$tried"
 }
 
 describe_pending() {
@@ -931,7 +987,7 @@ describe_pending() {
   awk 'NF == 3 {print $1, $2}' "$BC/new_parents.txt" | git -C "$WS" diff-tree --stdin -r --name-status --no-renames > "$BC/new_diffs.txt" 2>/dev/null || {
     retry_batch_diffs || return 0
   }
-  python3 -I - "$BC" <<'PY' >> "$BC/meta.tsv"
+  python3 -I - "$BC" <<'PY' >> "${staged_meta:-$BC/meta.tsv}"
 import os, re, sys
 bc = sys.argv[1]
 parents = {}
@@ -986,7 +1042,7 @@ describe_heads() {  # $1 rows "pr head"
     else
       printf '%s\t%s\t%s\t1\t%s\t1\n' "$head" "$head" "$t" "$path"
     fi
-  done < "$BC/heads_described.txt" >> "$BC/meta.tsv"
+  done < "$BC/heads_described.txt" >> "${staged_meta:-$BC/meta.tsv}"
 }
 
 # Census: the open pull requests GitHub gave no merge ref, described from their heads (batch_heads.py open, then

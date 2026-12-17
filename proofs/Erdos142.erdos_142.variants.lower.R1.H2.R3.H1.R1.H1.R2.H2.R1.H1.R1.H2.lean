@@ -1,5 +1,6 @@
 import OMAReductions.R_Erdos142_erdos_142_variants_lower_R1_H2_R3_H1_R1_H1_R2_H2_R1_H1_R1
 import Mathlib
+open Finset
 
 /-!
 # Generalized von Neumann in `ZMod (6 N + 1)` for a `4`-AP-free `A ⊆ [0, N)` (step `H2`)
@@ -50,8 +51,8 @@ lemma cube_zero (g : ZMod m → ℝ) : cube 0 g = ∑ x : ZMod m, g x := by
 lemma cube_succ (n : ℕ) (g : ZMod m → ℝ) :
     cube (n + 1) g = ∑ t : ZMod m, cube n (fun y => g y * g (y + t)) := by
   unfold cube
-  conv_rhs => rw [Finset.sum_comm]
-  refine Finset.sum_congr rfl fun x _ => ?_
+  conv_rhs => rw [sum_comm]
+  refine sum_congr rfl fun x _ => ?_
   have key : ∀ (t : ZMod m) (h : Fin n → ZMod m),
       ∏ ω : Fin (n + 1) → Bool,
         g (x + ∑ j : Fin (n + 1),
@@ -61,8 +62,8 @@ lemma cube_succ (n : ℕ) (g : ZMod m → ℝ) :
           g (x + (∑ j : Fin n, if ω j = true then h j else 0) + t)) := by
     intro t h
     rw [← Equiv.prod_comp (consEquiv n Bool), Fintype.prod_prod_type, Fintype.prod_bool,
-      ← Finset.prod_mul_distrib]
-    refine Finset.prod_congr rfl fun ω _ => ?_
+      ← prod_mul_distrib]
+    refine prod_congr rfl fun ω _ => ?_
     have e1 : ∀ b : Bool, ∑ j : Fin (n + 1),
         (if (consEquiv n Bool (b, ω)) j = true then (Fin.cons t h : Fin (n + 1) → ZMod m) j else 0) =
         (if b = true then t else 0) + ∑ j : Fin n, if ω j = true then h j else 0 := by
@@ -75,7 +76,7 @@ lemma cube_succ (n : ℕ) (g : ZMod m → ℝ) :
     congr 2
     abel
   rw [← Equiv.sum_comp (consEquiv n (ZMod m)), Fintype.sum_prod_type]
-  refine Finset.sum_congr rfl fun t _ => Finset.sum_congr rfl fun h _ => ?_
+  refine sum_congr rfl fun t _ => sum_congr rfl fun h _ => ?_
   exact key t h
 
 /-- The count along the forms `x + c d` (weight `g`) and `x + a i d` (weights `f i`, `i ∈ s`). -/
@@ -98,47 +99,47 @@ lemma lam_sq_le {ι : Type*} [DecidableEq ι] (s : Finset ι) (a : ι → ZMod m
     calc Lam s a c g f
         = ∑ d : ZMod m, ∑ x : ZMod m, g (x + c * d) * ∏ i ∈ s, f i (x + a i * d) := by
           unfold Lam
-          exact Finset.sum_comm
+          exact sum_comm
       _ = ∑ d : ZMod m, ∑ x : ZMod m, f i0 x * G x d := by
-          refine Finset.sum_congr rfl fun d _ => ?_
+          refine sum_congr rfl fun d _ => ?_
           rw [← Equiv.sum_comp (Equiv.subRight (a i0 * d))]
-          refine Finset.sum_congr rfl fun x _ => ?_
+          refine sum_congr rfl fun x _ => ?_
           simp only [Equiv.subRight_apply, hG]
-          rw [← Finset.mul_prod_erase s _ hi0]
+          rw [← mul_prod_erase s _ hi0]
           have e1 : x - a i0 * d + c * d = x + (c - a i0) * d := by ring
           have e2 : x - a i0 * d + a i0 * d = x := by ring
           have e3 : ∀ i, x - a i0 * d + a i * d = x + (a i - a i0) * d := fun i => by ring
           simp only [e1, e2, e3]
           ring
       _ = ∑ x : ZMod m, f i0 x * ∑ d : ZMod m, G x d := by
-          rw [Finset.sum_comm]
-          refine Finset.sum_congr rfl fun x _ => ?_
-          rw [Finset.mul_sum]
+          rw [sum_comm]
+          refine sum_congr rfl fun x _ => ?_
+          rw [mul_sum]
   have h2 : (Lam s a c g f) ^ 2 ≤
       (∑ x : ZMod m, (f i0 x) ^ 2) * ∑ x : ZMod m, (∑ d : ZMod m, G x d) ^ 2 := by
     rw [h1]
-    exact Finset.sum_mul_sq_le_sq_mul_sq _ _ _
+    exact sum_mul_sq_le_sq_mul_sq _ _ _
   have h4 : ∑ x : ZMod m, (∑ d : ZMod m, G x d) ^ 2 = ∑ h : ZMod m,
       Lam (s.erase i0) (fun i => a i - a i0) (c - a i0)
         (fun y => g y * g (y + (c - a i0) * h))
         (fun i y => f i y * f i (y + (a i - a i0) * h)) := by
     unfold Lam
-    conv_rhs => rw [Finset.sum_comm]
-    refine Finset.sum_congr rfl fun x _ => ?_
-    rw [sq, Finset.sum_mul_sum]
-    conv_rhs => rw [Finset.sum_comm]
-    refine Finset.sum_congr rfl fun d _ => ?_
+    conv_rhs => rw [sum_comm]
+    refine sum_congr rfl fun x _ => ?_
+    rw [sq, sum_mul_sum]
+    conv_rhs => rw [sum_comm]
+    refine sum_congr rfl fun d _ => ?_
     rw [← Equiv.sum_comp (Equiv.addLeft d)]
-    refine Finset.sum_congr rfl fun h _ => ?_
+    refine sum_congr rfl fun h _ => ?_
     simp only [Equiv.coe_addLeft, hG]
-    rw [Finset.prod_mul_distrib]
+    rw [prod_mul_distrib]
     have e1 : x + (c - a i0) * (d + h) = x + (c - a i0) * d + (c - a i0) * h := by ring
     have e3 : ∀ i, x + (a i - a i0) * (d + h) = x + (a i - a i0) * d + (a i - a i0) * h :=
       fun i => by ring
     simp only [e1, e3]
     ring
   have h5 : (0 : ℝ) ≤ ∑ x : ZMod m, (∑ d : ZMod m, G x d) ^ 2 :=
-    Finset.sum_nonneg fun x _ => sq_nonneg _
+    sum_nonneg fun x _ => sq_nonneg _
   calc (Lam s a c g f) ^ 2
       ≤ (∑ x : ZMod m, (f i0 x) ^ 2) * ∑ x : ZMod m, (∑ d : ZMod m, G x d) ^ 2 := h2
     _ ≤ S * ∑ x : ZMod m, (∑ d : ZMod m, G x d) ^ 2 := mul_le_mul_of_nonneg_right hf h5
@@ -153,7 +154,7 @@ theorem gvn {ι : Type*} [DecidableEq ι] (S : ℝ) (hS : 0 < S) :
       (∀ i ∈ s, IsUnit (c - a i)) →
       (|Lam s a c g f| / (S * (m : ℝ))) ^ (2 ^ (n + 1)) ≤
         cube (n + 1) g / (S * (m : ℝ) ^ (n + 1)) := by
-  have hm0 : (0 : ℝ) < m := by exact_mod_cast Nat.pos_of_neZero m
+  have hm0 : (0 : ℝ) < m := mod_cast Nat.pos_of_neZero m
   have hS' : S ≠ 0 := hS.ne'
   have hm' : (m : ℝ) ≠ 0 := hm0.ne'
   have hSm : 0 < S * (m : ℝ) := mul_pos hS hm0
@@ -161,34 +162,34 @@ theorem gvn {ι : Type*} [DecidableEq ι] (S : ℝ) (hS : 0 < S) :
   induction n with
   | zero =>
     intro s hs a c g f hf hsq hunit
-    obtain ⟨i0, hi0⟩ : s.Nonempty := Finset.card_pos.mp (by omega)
+    obtain ⟨i0, hi0⟩ : s.Nonempty := card_pos.mp (by omega)
     obtain ⟨u, hu⟩ := hunit i0 hi0
     have hcs := lam_sq_le s a c g f i0 hi0 S (hsq i0 hi0)
     have hempty : s.erase i0 = ∅ :=
-      Finset.card_eq_zero.mp (by rw [Finset.card_erase_of_mem hi0]; omega)
+      card_eq_zero.mp (by rw [card_erase_of_mem hi0]; omega)
     have hL : ∀ h : ZMod m, Lam (s.erase i0) (fun i => a i - a i0) (c - a i0)
         (fun y => g y * g (y + (c - a i0) * h))
         (fun i y => f i y * f i (y + (a i - a i0) * h)) =
         (m : ℝ) * ∑ y : ZMod m, g y * g (y + (c - a i0) * h) := by
       intro h
       unfold Lam
-      rw [hempty, Finset.sum_comm]
-      simp only [Finset.prod_empty, mul_one]
+      rw [hempty, sum_comm]
+      simp only [prod_empty, mul_one]
       have hd : ∀ d : ZMod m,
           ∑ x : ZMod m, g (x + (c - a i0) * d) * g (x + (c - a i0) * d + (c - a i0) * h) =
             ∑ y : ZMod m, g y * g (y + (c - a i0) * h) := fun d =>
         Equiv.sum_comp (Equiv.addRight ((c - a i0) * d)) (fun y => g y * g (y + (c - a i0) * h))
-      simp only [hd, Finset.sum_const, Finset.card_univ, ZMod.card, nsmul_eq_mul]
+      simp only [hd, sum_const, card_univ, ZMod.card, nsmul_eq_mul]
     have hcube : cube 1 g = ∑ h : ZMod m, ∑ y : ZMod m, g y * g (y + (c - a i0) * h) := by
       rw [cube_succ]
       simp only [cube_zero]
       refine ((Equiv.sum_comp (Units.mulLeft u)
         (fun t => ∑ y : ZMod m, g y * g (y + t))).symm).trans ?_
-      refine Finset.sum_congr rfl fun h _ => ?_
+      refine sum_congr rfl fun h _ => ?_
       show ∑ y : ZMod m, g y * g (y + (u : ZMod m) * h) = _
       rw [hu]
     simp only [hL] at hcs
-    rw [← Finset.mul_sum, ← hcube] at hcs
+    rw [← mul_sum, ← hcube] at hcs
     have e2 : (2 : ℕ) ^ (0 + 1) = 2 := by norm_num
     rw [e2, div_pow, sq_abs, div_le_div_iff₀ (pow_pos hSm 2) (mul_pos hS (pow_pos hm0 _))]
     calc Lam s a c g f ^ 2 * (S * (m : ℝ) ^ (0 + 1))
@@ -197,7 +198,7 @@ theorem gvn {ι : Type*} [DecidableEq ι] (S : ℝ) (hS : 0 < S) :
       _ = cube (0 + 1) g * (S * (m : ℝ)) ^ 2 := by ring
   | succ n ih =>
     intro s hs a c g f hf hsq hunit
-    obtain ⟨i0, hi0⟩ : s.Nonempty := Finset.card_pos.mp (by omega)
+    obtain ⟨i0, hi0⟩ : s.Nonempty := card_pos.mp (by omega)
     obtain ⟨u, hu⟩ := hunit i0 hi0
     have hcs := lam_sq_le s a c g f i0 hi0 S (hsq i0 hi0)
     obtain ⟨L, hLdef⟩ : ∃ L : ZMod m → ℝ, ∀ h, L h =
@@ -209,14 +210,14 @@ theorem gvn {ι : Type*} [DecidableEq ι] (S : ℝ) (hS : 0 < S) :
         cube (n + 1) (fun y => g y * g (y + (c - a i0) * h)) / (S * (m : ℝ) ^ (n + 1)) := by
       intro h
       rw [hLdef]
-      refine ih (s.erase i0) (by rw [Finset.card_erase_of_mem hi0]; omega) _ _ _ _ ?_ ?_ ?_
+      refine ih (s.erase i0) (by rw [card_erase_of_mem hi0]; omega) _ _ _ _ ?_ ?_ ?_
       · intro i hi y
-        have hi' := Finset.mem_of_mem_erase hi
+        have hi' := mem_of_mem_erase hi
         rw [abs_mul]
         exact mul_le_one₀ (hf i hi' y) (abs_nonneg _) (hf i hi' _)
       · intro i hi
-        have hi' := Finset.mem_of_mem_erase hi
-        refine le_trans (Finset.sum_le_sum fun y _ => ?_) (hsq i hi')
+        have hi' := mem_of_mem_erase hi
+        refine le_trans (sum_le_sum fun y _ => ?_) (hsq i hi')
         have h1 := abs_le.mp (hf i hi' (y + (a i - a i0) * h))
         have h2 : (f i (y + (a i - a i0) * h)) ^ 2 ≤ 1 := by nlinarith [h1.1, h1.2]
         calc (f i y * f i (y + (a i - a i0) * h)) ^ 2
@@ -226,26 +227,26 @@ theorem gvn {ι : Type*} [DecidableEq ι] (S : ℝ) (hS : 0 < S) :
       · intro i hi
         have e : c - a i0 - (a i - a i0) = c - a i := by ring
         rw [e]
-        exact hunit i (Finset.mem_of_mem_erase hi)
+        exact hunit i (mem_of_mem_erase hi)
     have hcube : cube (n + 1 + 1) g =
         ∑ h : ZMod m, cube (n + 1) (fun y => g y * g (y + (c - a i0) * h)) := by
       rw [cube_succ]
       refine ((Equiv.sum_comp (Units.mulLeft u)
         (fun t => cube (n + 1) (fun y => g y * g (y + t)))).symm).trans ?_
-      refine Finset.sum_congr rfl fun h _ => ?_
+      refine sum_congr rfl fun h _ => ?_
       show cube (n + 1) (fun y => g y * g (y + (u : ZMod m) * h)) = _
       rw [hu]
     have hw : ∑ _h : ZMod m, (1 / (m : ℝ)) = 1 := by
-      rw [Finset.sum_const, Finset.card_univ, ZMod.card, nsmul_eq_mul]
+      rw [sum_const, card_univ, ZMod.card, nsmul_eq_mul]
       field_simp
-    have hJ := Real.pow_arith_mean_le_arith_mean_pow (Finset.univ : Finset (ZMod m))
+    have hJ := Real.pow_arith_mean_le_arith_mean_pow (univ : Finset (ZMod m))
       (fun _ => 1 / (m : ℝ)) (fun h => |L h| / (S * (m : ℝ))) (fun _ _ => by positivity) hw
       (fun _ _ => div_nonneg (abs_nonneg _) hSm.le) (2 ^ (n + 1))
     have hbase : (|Lam s a c g f| / (S * (m : ℝ))) ^ 2 ≤
         ∑ h : ZMod m, 1 / (m : ℝ) * (|L h| / (S * (m : ℝ))) := by
-      rw [div_pow, sq_abs, ← Finset.mul_sum, ← Finset.sum_div]
+      rw [div_pow, sq_abs, ← mul_sum, ← sum_div]
       have h5 : ∑ h : ZMod m, L h ≤ ∑ h : ZMod m, |L h| :=
-        Finset.sum_le_sum fun h _ => le_abs_self _
+        sum_le_sum fun h _ => le_abs_self _
       rw [div_le_iff₀ (pow_pos hSm 2)]
       calc Lam s a c g f ^ 2 ≤ S * ∑ h : ZMod m, L h := hcs
         _ ≤ S * ∑ h : ZMod m, |L h| := mul_le_mul_of_nonneg_left h5 hS.le
@@ -261,71 +262,71 @@ theorem gvn {ι : Type*} [DecidableEq ι] (S : ℝ) (hS : 0 < S) :
       _ ≤ ∑ h : ZMod m, 1 / (m : ℝ) * (|L h| / (S * (m : ℝ))) ^ (2 ^ (n + 1)) := hJ
       _ ≤ ∑ h : ZMod m, 1 / (m : ℝ) *
             (cube (n + 1) (fun y => g y * g (y + (c - a i0) * h)) / (S * (m : ℝ) ^ (n + 1))) :=
-          Finset.sum_le_sum fun h _ => mul_le_mul_of_nonneg_left (hih h) (by positivity)
+          sum_le_sum fun h _ => mul_le_mul_of_nonneg_left (hih h) (by positivity)
       _ = cube (n + 1 + 1) g / (S * (m : ℝ) ^ (n + 1 + 1)) := by
-          rw [hcube, Finset.sum_div]
-          refine Finset.sum_congr rfl fun h _ => ?_
+          rw [hcube, sum_div]
+          refine sum_congr rfl fun h _ => ?_
           field_simp
           ring
 
 /-- A sum of a nonnegative function over `ZMod m` dominates the sum over the residues `0, …, K - 1`. -/
 lemma sum_ge_range (K : ℕ) (hK : K ≤ m) (F : ZMod m → ℝ) (hF : ∀ y, 0 ≤ F y) :
-    ∑ k ∈ Finset.range K, F (k : ZMod m) ≤ ∑ y : ZMod m, F y := by
-  have hinj : ∀ a ∈ Finset.range K, ∀ b ∈ Finset.range K,
+    ∑ k ∈ range K, F (k : ZMod m) ≤ ∑ y : ZMod m, F y := by
+  have hinj : ∀ a ∈ range K, ∀ b ∈ range K,
       ((a : ℕ) : ZMod m) = ((b : ℕ) : ZMod m) → a = b := by
     intro a ha b hb hab
-    have ha' := Finset.mem_range.mp ha
-    have hb' := Finset.mem_range.mp hb
+    have ha' := mem_range.mp ha
+    have hb' := mem_range.mp hb
     have h := congrArg ZMod.val hab
     rwa [ZMod.val_natCast, ZMod.val_natCast, Nat.mod_eq_of_lt (by omega),
       Nat.mod_eq_of_lt (by omega)] at h
-  have himg : ∑ y ∈ (Finset.range K).image (fun k : ℕ => (k : ZMod m)), F y =
-      ∑ k ∈ Finset.range K, F (k : ZMod m) := Finset.sum_image hinj
+  have himg : ∑ y ∈ (range K).image (fun k : ℕ => (k : ZMod m)), F y =
+      ∑ k ∈ range K, F (k : ZMod m) := sum_image hinj
   rw [← himg]
-  exact Finset.sum_le_sum_of_subset_of_nonneg (Finset.subset_univ _) (fun y _ _ => hF y)
+  exact Finset.sum_le_sum_of_subset_of_nonneg (subset_univ _) (fun y _ _ => hF y)
 
 end General
 
 /-- Telescoping a difference of two products over `range k`. -/
 lemma telescope (k : ℕ) (A B : ℕ → ℝ) :
-    ∏ i ∈ Finset.range k, A i - ∏ i ∈ Finset.range k, B i =
-      ∑ j ∈ Finset.range k, (A j - B j) *
-        ∏ i ∈ (Finset.range k).erase j, (if i < j then A i else B i) := by
+    ∏ i ∈ range k, A i - ∏ i ∈ range k, B i =
+      ∑ j ∈ range k, (A j - B j) *
+        ∏ i ∈ (range k).erase j, (if i < j then A i else B i) := by
   induction k with
   | zero => simp
   | succ k ih =>
-    rw [Finset.prod_range_succ, Finset.prod_range_succ, Finset.sum_range_succ]
-    have h1 : ∀ j ∈ Finset.range k, (A j - B j) *
-        ∏ i ∈ (Finset.range (k + 1)).erase j, (if i < j then A i else B i) =
-        ((A j - B j) * ∏ i ∈ (Finset.range k).erase j, (if i < j then A i else B i)) * B k := by
+    rw [prod_range_succ, prod_range_succ, Finset.sum_range_succ]
+    have h1 : ∀ j ∈ range k, (A j - B j) *
+        ∏ i ∈ (range (k + 1)).erase j, (if i < j then A i else B i) =
+        ((A j - B j) * ∏ i ∈ (range k).erase j, (if i < j then A i else B i)) * B k := by
       intro j hj
-      have hjk : j < k := Finset.mem_range.mp hj
-      have hset : (Finset.range (k + 1)).erase j = insert k ((Finset.range k).erase j) := by
+      have hjk : j < k := mem_range.mp hj
+      have hset : (range (k + 1)).erase j = insert k ((range k).erase j) := by
         ext i
-        simp only [Finset.mem_erase, Finset.mem_range, Finset.mem_insert]
+        simp only [mem_erase, mem_range, mem_insert]
         omega
-      have hnot : k ∉ (Finset.range k).erase j := by simp
-      rw [hset, Finset.prod_insert hnot, if_neg (by omega)]
+      have hnot : k ∉ (range k).erase j := by simp
+      rw [hset, prod_insert hnot, if_neg (by omega)]
       ring
-    have h2 : ∏ i ∈ (Finset.range (k + 1)).erase k, (if i < k then A i else B i) =
-        ∏ i ∈ Finset.range k, A i := by
-      have hset : (Finset.range (k + 1)).erase k = Finset.range k := by
+    have h2 : ∏ i ∈ (range (k + 1)).erase k, (if i < k then A i else B i) =
+        ∏ i ∈ range k, A i := by
+      have hset : (range (k + 1)).erase k = range k := by
         ext i
-        simp only [Finset.mem_erase, Finset.mem_range]
+        simp only [mem_erase, mem_range]
         omega
       rw [hset]
-      exact Finset.prod_congr rfl fun i hi => if_pos (Finset.mem_range.mp hi)
-    rw [Finset.sum_congr rfl h1, ← Finset.sum_mul, ← ih, h2]
+      exact prod_congr rfl fun i hi => if_pos (mem_range.mp hi)
+    rw [sum_congr rfl h1, ← sum_mul, ← ih, h2]
     ring
 
 
 lemma sum_rot {ι : Type*} [Fintype ι] (G : ι → ι → ι → ι → ℝ) :
     ∑ x, ∑ h₁, ∑ h₂, ∑ h₃, G x h₁ h₂ h₃ = ∑ h₃, ∑ x, ∑ h₁, ∑ h₂, G x h₁ h₂ h₃ := by
   calc ∑ x, ∑ h₁, ∑ h₂, ∑ h₃, G x h₁ h₂ h₃ = ∑ x, ∑ h₁, ∑ h₃, ∑ h₂, G x h₁ h₂ h₃ :=
-        Finset.sum_congr rfl (fun x _ => Finset.sum_congr rfl (fun h₁ _ => Finset.sum_comm))
+        sum_congr rfl (fun x _ => sum_congr rfl (fun h₁ _ => sum_comm))
     _ = ∑ x, ∑ h₃, ∑ h₁, ∑ h₂, G x h₁ h₂ h₃ :=
-        Finset.sum_congr rfl (fun x _ => Finset.sum_comm)
-    _ = ∑ h₃, ∑ x, ∑ h₁, ∑ h₂, G x h₁ h₂ h₃ := Finset.sum_comm
+        sum_congr rfl (fun x _ => sum_comm)
+    _ = ∑ h₃, ∑ x, ∑ h₁, ∑ h₂, G x h₁ h₂ h₃ := sum_comm
 
 section Main
 
@@ -346,8 +347,8 @@ lemma cube_three (g : ZMod m → ℝ) :
   rw [e3]
   simp only [e2, e1, cube_zero]
   rw [sum_rot]
-  refine Finset.sum_congr rfl fun x _ => Finset.sum_congr rfl fun h₁ _ =>
-    Finset.sum_congr rfl fun h₂ _ => Finset.sum_congr rfl fun h₃ _ => ?_
+  refine sum_congr rfl fun x _ => sum_congr rfl fun h₁ _ =>
+    sum_congr rfl fun h₂ _ => sum_congr rfl fun h₃ _ => ?_
   have a1 : x + h₂ + h₁ = x + h₁ + h₂ := by ring
   have a2 : x + h₃ + h₁ = x + h₁ + h₃ := by ring
   have a3 : x + h₃ + h₂ = x + h₂ + h₃ := by ring
@@ -378,7 +379,7 @@ lemma unit_small (N : ℕ) (k : ℤ) (hk : k ≠ 0) (h1 : -3 ≤ k) (h2 : k ≤ 
 
 /-- A progression in `ZMod (6 N + 1)` whose four points have residues in `A ⊆ [0, N)` is a progression
 of integers, so its difference is zero. -/
-lemma no_wrap (N : ℕ) (A : Finset ℕ) (hsub : A ⊆ Finset.range N)
+lemma no_wrap (N : ℕ) (A : Finset ℕ) (hsub : A ⊆ range N)
     (hfree : ¬ ∃ a d : ℕ, 0 < d ∧ ∀ i : Fin 4, a + i.val * d ∈ A)
     (x d : ZMod (6 * N + 1)) (hd : d ≠ 0)
     (h : ∀ i : ℕ, i < 4 → (x + (i : ZMod (6 * N + 1)) * d).val ∈ A) : False := by
@@ -399,10 +400,10 @@ lemma no_wrap (N : ℕ) (A : Finset ℕ) (hsub : A ⊆ Finset.range N)
   have m1 : z1 ∈ A := by rw [hz1]; exact h 1 (by norm_num)
   have m2 : z2 ∈ A := by rw [hz2]; exact h 2 (by norm_num)
   have m3 : z3 ∈ A := by rw [hz3]; exact h 3 (by norm_num)
-  have l0 := Finset.mem_range.mp (hsub m0)
-  have l1 := Finset.mem_range.mp (hsub m1)
-  have l2 := Finset.mem_range.mp (hsub m2)
-  have l3 := Finset.mem_range.mp (hsub m3)
+  have l0 := mem_range.mp (hsub m0)
+  have l1 := mem_range.mp (hsub m1)
+  have l2 := mem_range.mp (hsub m2)
+  have l3 := mem_range.mp (hsub m3)
   have c0 : ((z0 : ℕ) : ZMod (6 * N + 1)) = x := by
     rw [hz0, ZMod.natCast_zmod_val]; simp
   have c1 : ((z1 : ℕ) : ZMod (6 * N + 1)) = x + d := by
@@ -447,7 +448,7 @@ lemma no_wrap (N : ℕ) (A : Finset ℕ) (hsub : A ⊆ Finset.range N)
     · have e : z0 + 3 * (z1 - z0) = z3 := by omega
       rwa [e]
 
-theorem h2_main : ∀ (N : ℕ) (A : Finset ℕ), A ⊆ Finset.range N → 64 * N ^ 2 ≤ A.card ^ 3 →
+theorem h2_main : ∀ (N : ℕ) (A : Finset ℕ), A ⊆ range N → 64 * N ^ 2 ≤ A.card ^ 3 →
     (¬ ∃ a d : ℕ, 0 < d ∧ ∀ i : Fin 4, a + i.val * d ∈ A) →
     let f : ZMod (6 * N + 1) → ℝ := fun x =>
       (if x.val ∈ A then 1 else 0) - (if x.val < N then (A.card : ℝ) / N else 0);
@@ -459,16 +460,16 @@ theorem h2_main : ∀ (N : ℕ) (A : Finset ℕ), A ⊆ Finset.range N → 64 * 
   · intro f
     subst hN0
     have hA0 : A.card = 0 := by
-      rw [Finset.card_eq_zero]
-      exact Finset.subset_empty.mp (by simpa using hsub)
+      rw [card_eq_zero]
+      exact subset_empty.mp (by simpa using hsub)
     rw [hA0]
     simp
   intro f
-  have hNr : (0 : ℝ) < N := by exact_mod_cast hN
-  have hN1 : (1 : ℝ) ≤ N := by exact_mod_cast hN
+  have hNr : (0 : ℝ) < N := mod_cast hN
+  have hN1 : (1 : ℝ) ≤ N := mod_cast hN
   have hcardle : A.card ≤ N := by
-    have h := Finset.card_le_card hsub
-    rwa [Finset.card_range] at h
+    have h := card_le_card hsub
+    rwa [card_range] at h
   obtain ⟨X, hX⟩ : ∃ X : ℝ, X = (A.card : ℝ) := ⟨_, rfl⟩
   have hX0 : 0 ≤ X := by rw [hX]; positivity
   have hXN : X ≤ N := by rw [hX]; exact_mod_cast hcardle
@@ -495,63 +496,63 @@ theorem h2_main : ∀ (N : ℕ) (A : Finset ℕ), A ⊆ Finset.range N → 64 * 
     · exact hα1
     · exact zero_le_one
   have hI : ∑ y : ZMod (6 * N + 1), (if y.val < N then (1 : ℝ) else 0) ≤ N := by
-    rw [Finset.sum_boole]
-    have h : (Finset.univ.filter (fun y : ZMod (6 * N + 1) => y.val < N)).card ≤ (Finset.range N).card :=
-      Finset.card_le_card_of_injOn (fun y => y.val) (fun y hy => by simpa using hy)
+    rw [sum_boole]
+    have h : (univ.filter (fun y : ZMod (6 * N + 1) => y.val < N)).card ≤ (range N).card :=
+      card_le_card_of_injOn (fun y => y.val) (fun y hy => by simpa using hy)
         ((ZMod.val_injective _).injOn)
-    rw [Finset.card_range] at h
+    rw [card_range] at h
     exact_mod_cast h
   have hSA : ∑ y : ZMod (6 * N + 1), (A' y) ^ 2 ≤ (N : ℝ) := by
-    refine le_trans (Finset.sum_le_sum fun y _ => ?_) hI
+    refine le_trans (sum_le_sum fun y _ => ?_) hI
     rw [hA']
     by_cases h : y.val ∈ A
-    · rw [if_pos h, if_pos (Finset.mem_range.mp (hsub h))]
+    · rw [if_pos h, if_pos (mem_range.mp (hsub h))]
       norm_num
     · rw [if_neg h]
       split_ifs <;> norm_num
   have hSB : ∑ y : ZMod (6 * N + 1), (B y) ^ 2 ≤ (N : ℝ) := by
-    refine le_trans (Finset.sum_le_sum fun y _ => ?_) hI
+    refine le_trans (sum_le_sum fun y _ => ?_) hI
     rw [hB]
     split_ifs
     · nlinarith
     · norm_num
   obtain ⟨TA, hTA⟩ : ∃ TA : ℝ, TA =
-      ∑ x : ZMod (6 * N + 1), ∑ d : ZMod (6 * N + 1), ∏ i ∈ Finset.range 4, A' (x + (i : ZMod (6 * N + 1)) * d) := ⟨_, rfl⟩
+      ∑ x : ZMod (6 * N + 1), ∑ d : ZMod (6 * N + 1), ∏ i ∈ range 4, A' (x + (i : ZMod (6 * N + 1)) * d) := ⟨_, rfl⟩
   obtain ⟨TB, hTB⟩ : ∃ TB : ℝ, TB =
-      ∑ x : ZMod (6 * N + 1), ∑ d : ZMod (6 * N + 1), ∏ i ∈ Finset.range 4, B (x + (i : ZMod (6 * N + 1)) * d) := ⟨_, rfl⟩
+      ∑ x : ZMod (6 * N + 1), ∑ d : ZMod (6 * N + 1), ∏ i ∈ range 4, B (x + (i : ZMod (6 * N + 1)) * d) := ⟨_, rfl⟩
   obtain ⟨T, hT⟩ : ∃ T : ℕ → ℝ, ∀ j, T j =
-      Lam ((Finset.range 4).erase j) (fun i : ℕ => (i : ZMod (6 * N + 1))) (j : ZMod (6 * N + 1)) f
+      Lam ((range 4).erase j) (fun i : ℕ => (i : ZMod (6 * N + 1))) (j : ZMod (6 * N + 1)) f
         (fun i => if i < j then A' else B) := ⟨_, fun _ => rfl⟩
-  have htel : TA - TB = ∑ j ∈ Finset.range 4, T j := by
+  have htel : TA - TB = ∑ j ∈ range 4, T j := by
     rw [hTA, hTB, ← Finset.sum_sub_distrib]
     have hx : ∀ x : ZMod (6 * N + 1),
-        (∑ d : ZMod (6 * N + 1), ∏ i ∈ Finset.range 4, A' (x + (i : ZMod (6 * N + 1)) * d)) -
-          (∑ d : ZMod (6 * N + 1), ∏ i ∈ Finset.range 4, B (x + (i : ZMod (6 * N + 1)) * d)) =
-        ∑ j ∈ Finset.range 4, ∑ d : ZMod (6 * N + 1), f (x + (j : ZMod (6 * N + 1)) * d) *
-          ∏ i ∈ (Finset.range 4).erase j,
+        (∑ d : ZMod (6 * N + 1), ∏ i ∈ range 4, A' (x + (i : ZMod (6 * N + 1)) * d)) -
+          (∑ d : ZMod (6 * N + 1), ∏ i ∈ range 4, B (x + (i : ZMod (6 * N + 1)) * d)) =
+        ∑ j ∈ range 4, ∑ d : ZMod (6 * N + 1), f (x + (j : ZMod (6 * N + 1)) * d) *
+          ∏ i ∈ (range 4).erase j,
             (if i < j then A' else B) (x + (i : ZMod (6 * N + 1)) * d) := by
       intro x
-      rw [← Finset.sum_sub_distrib, Finset.sum_comm]
-      refine Finset.sum_congr rfl fun d _ => ?_
+      rw [← Finset.sum_sub_distrib, sum_comm]
+      refine sum_congr rfl fun d _ => ?_
       rw [telescope 4 (fun i => A' (x + (i : ZMod (6 * N + 1)) * d)) (fun i => B (x + (i : ZMod (6 * N + 1)) * d))]
-      refine Finset.sum_congr rfl fun j _ => ?_
+      refine sum_congr rfl fun j _ => ?_
       rw [hf]
       congr 1
-      refine Finset.prod_congr rfl fun i _ => ?_
+      refine prod_congr rfl fun i _ => ?_
       by_cases h : i < j
       · simp only [if_pos h]
       · simp only [if_neg h]
-    rw [Finset.sum_congr rfl fun x _ => hx x, Finset.sum_comm]
-    refine Finset.sum_congr rfl fun j _ => ?_
+    rw [sum_congr rfl fun x _ => hx x, sum_comm]
+    refine sum_congr rfl fun j _ => ?_
     rw [hT]
     rfl
   have hTA_le : TA ≤ X := by
     rw [hTA]
-    calc ∑ x : ZMod (6 * N + 1), ∑ d : ZMod (6 * N + 1), ∏ i ∈ Finset.range 4, A' (x + (i : ZMod (6 * N + 1)) * d)
+    calc ∑ x : ZMod (6 * N + 1), ∑ d : ZMod (6 * N + 1), ∏ i ∈ range 4, A' (x + (i : ZMod (6 * N + 1)) * d)
         ≤ ∑ x : ZMod (6 * N + 1), A' x := by
-          refine Finset.sum_le_sum fun x _ => ?_
-          rw [Finset.sum_eq_single (0 : ZMod (6 * N + 1))]
-          · simp only [mul_zero, add_zero, Finset.prod_const, Finset.card_range]
+          refine sum_le_sum fun x _ => ?_
+          rw [sum_eq_single (0 : ZMod (6 * N + 1))]
+          · simp only [mul_zero, add_zero, prod_const, card_range]
             rw [hA']
             split_ifs <;> simp
           · intro d _ hd
@@ -560,53 +561,53 @@ theorem h2_main : ∀ (N : ℕ) (A : Finset ℕ), A ⊆ Finset.range N → 64 * 
               push Not at hcon
               exact no_wrap N A hsub hfree x d hd hcon
             obtain ⟨i, hi, hiE⟩ := hex
-            exact Finset.prod_eq_zero (Finset.mem_range.mpr hi) (by rw [hA', if_neg hiE])
+            exact prod_eq_zero (mem_range.mpr hi) (by rw [hA', if_neg hiE])
           · intro h
-            exact absurd (Finset.mem_univ _) h
+            exact absurd (mem_univ _) h
       _ ≤ X := by
           simp only [hA']
-          rw [Finset.sum_boole, hX]
-          have h : (Finset.univ.filter (fun y : ZMod (6 * N + 1) => y.val ∈ A)).card ≤ A.card :=
-            Finset.card_le_card_of_injOn (fun y => y.val) (fun y hy => by simpa using hy)
+          rw [sum_boole, hX]
+          have h : (univ.filter (fun y : ZMod (6 * N + 1) => y.val ∈ A)).card ≤ A.card :=
+            card_le_card_of_injOn (fun y => y.val) (fun y hy => by simpa using hy)
               ((ZMod.val_injective _).injOn)
           exact_mod_cast h
   obtain ⟨D, hD⟩ : ∃ D : ℕ, D = (N + 2) / 3 := ⟨_, rfl⟩
   have hD1 : N ≤ 3 * D := by omega
   have hD2 : 3 * D ≤ N + 2 := by omega
   have hTB_ge : α ^ 4 * ((D : ℝ) * N - 3 * D * (D - 1) / 2) ≤ TB := by
-    have hinner : ∀ d' ∈ Finset.range D, α ^ 4 * ((N : ℝ) - 3 * d') ≤
-        ∑ x : ZMod (6 * N + 1), ∏ i ∈ Finset.range 4, B (x + (i : ZMod (6 * N + 1)) * ((d' : ℕ) : ZMod (6 * N + 1))) := by
+    have hinner : ∀ d' ∈ range D, α ^ 4 * ((N : ℝ) - 3 * d') ≤
+        ∑ x : ZMod (6 * N + 1), ∏ i ∈ range 4, B (x + (i : ZMod (6 * N + 1)) * ((d' : ℕ) : ZMod (6 * N + 1))) := by
       intro d' hd'
-      have hd'D := Finset.mem_range.mp hd'
+      have hd'D := mem_range.mp hd'
       have h3 : 3 * d' < N := by omega
       refine le_trans ?_ (sum_ge_range (N - 3 * d') (by omega)
-        (fun x : ZMod (6 * N + 1) => ∏ i ∈ Finset.range 4, B (x + (i : ZMod (6 * N + 1)) * ((d' : ℕ) : ZMod (6 * N + 1))))
-        (fun x => Finset.prod_nonneg fun i _ => hB0 _))
-      have hterm : ∀ x' ∈ Finset.range (N - 3 * d'),
-          ∏ i ∈ Finset.range 4, B (((x' : ℕ) : ZMod (6 * N + 1)) + (i : ZMod (6 * N + 1)) * ((d' : ℕ) : ZMod (6 * N + 1))) = α ^ 4 := by
+        (fun x : ZMod (6 * N + 1) => ∏ i ∈ range 4, B (x + (i : ZMod (6 * N + 1)) * ((d' : ℕ) : ZMod (6 * N + 1))))
+        (fun x => prod_nonneg fun i _ => hB0 _))
+      have hterm : ∀ x' ∈ range (N - 3 * d'),
+          ∏ i ∈ range 4, B (((x' : ℕ) : ZMod (6 * N + 1)) + (i : ZMod (6 * N + 1)) * ((d' : ℕ) : ZMod (6 * N + 1))) = α ^ 4 := by
         intro x' hx'
-        have hx'' := Finset.mem_range.mp hx'
-        have hfac : ∀ i ∈ Finset.range 4,
+        have hx'' := mem_range.mp hx'
+        have hfac : ∀ i ∈ range 4,
             B (((x' : ℕ) : ZMod (6 * N + 1)) + (i : ZMod (6 * N + 1)) * ((d' : ℕ) : ZMod (6 * N + 1))) = α := by
           intro i hi
-          have hi4 := Finset.mem_range.mp hi
+          have hi4 := mem_range.mp hi
           have hmul : i * d' ≤ 3 * d' := Nat.mul_le_mul_right d' (by omega)
           have hcast : ((x' : ℕ) : ZMod (6 * N + 1)) + (i : ZMod (6 * N + 1)) * ((d' : ℕ) : ZMod (6 * N + 1)) =
               ((x' + i * d' : ℕ) : ZMod (6 * N + 1)) := by
             push_cast
             ring
           rw [hcast, hB, ZMod.val_natCast, Nat.mod_eq_of_lt (by omega), if_pos (by omega)]
-        rw [Finset.prod_congr rfl hfac, Finset.prod_const, Finset.card_range]
-      rw [Finset.sum_congr rfl hterm, Finset.sum_const, Finset.card_range, nsmul_eq_mul,
+        rw [prod_congr rfl hfac, prod_const, card_range]
+      rw [sum_congr rfl hterm, sum_const, card_range, nsmul_eq_mul,
         Nat.cast_sub h3.le]
       exact le_of_eq (by push_cast; ring)
-    have houter : ∑ d' ∈ Finset.range D, α ^ 4 * ((N : ℝ) - 3 * d') ≤ TB := by
-      rw [hTB, Finset.sum_comm]
-      refine le_trans (Finset.sum_le_sum hinner) ?_
+    have houter : ∑ d' ∈ range D, α ^ 4 * ((N : ℝ) - 3 * d') ≤ TB := by
+      rw [hTB, sum_comm]
+      refine le_trans (sum_le_sum hinner) ?_
       exact sum_ge_range D (by omega)
-        (fun d : ZMod (6 * N + 1) => ∑ x : ZMod (6 * N + 1), ∏ i ∈ Finset.range 4, B (x + (i : ZMod (6 * N + 1)) * d))
-        (fun d => Finset.sum_nonneg fun x _ => Finset.prod_nonneg fun i _ => hB0 _)
-    have hgauss : ∀ K : ℕ, ∑ d' ∈ Finset.range K, α ^ 4 * ((N : ℝ) - 3 * d') =
+        (fun d : ZMod (6 * N + 1) => ∑ x : ZMod (6 * N + 1), ∏ i ∈ range 4, B (x + (i : ZMod (6 * N + 1)) * d))
+        (fun d => sum_nonneg fun x _ => prod_nonneg fun i _ => hB0 _)
+    have hgauss : ∀ K : ℕ, ∑ d' ∈ range K, α ^ 4 * ((N : ℝ) - 3 * d') =
         α ^ 4 * ((K : ℝ) * N - 3 * K * (K - 1) / 2) := by
       intro K
       induction K with
@@ -617,8 +618,8 @@ theorem h2_main : ∀ (N : ℕ) (A : Finset ℕ), A ⊆ Finset.range N → 64 * 
         ring
     rw [← hgauss D]
     exact houter
-  have hDr1 : (N : ℝ) ≤ 3 * D := by exact_mod_cast hD1
-  have hDr2 : 3 * (D : ℝ) ≤ N + 2 := by exact_mod_cast hD2
+  have hDr1 : (N : ℝ) ≤ 3 * D := mod_cast hD1
+  have hDr2 : 3 * (D : ℝ) ≤ N + 2 := mod_cast hD2
   have hquad : (N : ℝ) ^ 2 / 6 ≤ (D : ℝ) * N - 3 * D * (D - 1) / 2 := by
     nlinarith [mul_nonneg (sub_nonneg.mpr hDr1) (by linarith : (0 : ℝ) ≤ N + 3 - 3 * D), hNr]
   have hcnt : α ^ 4 * ((N : ℝ) ^ 2 / 6) ≤ TB :=
@@ -639,25 +640,25 @@ theorem h2_main : ∀ (N : ℕ) (A : Finset ℕ), A ⊆ Finset.range N → 64 * 
         _ ≤ X * X ^ 3 := mul_le_mul_of_nonneg_left hbigR hX0
         _ = X ^ 4 := by ring
     exact le_of_mul_le_mul_right h1 (pow_pos hNr 2)
-  have hsum : 29 * W / 192 ≤ ∑ j ∈ Finset.range 4, |T j| := by
-    have h1 : -(∑ j ∈ Finset.range 4, T j) ≤ ∑ j ∈ Finset.range 4, |T j| := by
+  have hsum : 29 * W / 192 ≤ ∑ j ∈ range 4, |T j| := by
+    have h1 : -(∑ j ∈ range 4, T j) ≤ ∑ j ∈ range 4, |T j| := by
       rw [← Finset.sum_neg_distrib]
-      exact Finset.sum_le_sum fun j _ => neg_le_abs _
+      exact sum_le_sum fun j _ => neg_le_abs _
     have h2 : α ^ 4 * ((N : ℝ) ^ 2 / 6) = W / 6 := by
       rw [← hWα]
       ring
     rw [h2] at hcnt
     linarith
-  obtain ⟨j, hj, hjle⟩ : ∃ j ∈ Finset.range 4, 29 * W / 768 ≤ |T j| := by
-    apply Finset.exists_le_of_sum_le (Finset.nonempty_range_iff.mpr (by norm_num))
-    rw [Finset.sum_const, Finset.card_range, nsmul_eq_mul]
+  obtain ⟨j, hj, hjle⟩ : ∃ j ∈ range 4, 29 * W / 768 ≤ |T j| := by
+    apply Finset.exists_le_of_sum_le (nonempty_range_iff.mpr (by norm_num))
+    rw [sum_const, card_range, nsmul_eq_mul]
     calc ((4 : ℕ) : ℝ) * (29 * W / 768) = 29 * W / 192 := by
           push_cast
           ring
       _ ≤ _ := hsum
-  have hj4 : j < 4 := Finset.mem_range.mp hj
-  have hgv := gvn (m := 6 * N + 1) (ι := ℕ) (N : ℝ) hNr 2 ((Finset.range 4).erase j)
-    (by rw [Finset.card_erase_of_mem hj, Finset.card_range])
+  have hj4 : j < 4 := mem_range.mp hj
+  have hgv := gvn (m := 6 * N + 1) (ι := ℕ) (N : ℝ) hNr 2 ((range 4).erase j)
+    (by rw [card_erase_of_mem hj, card_range])
     (fun i : ℕ => (i : ZMod (6 * N + 1))) (j : ZMod (6 * N + 1)) f
     (fun i => if i < j then A' else B)
     (by
@@ -676,8 +677,8 @@ theorem h2_main : ∀ (N : ℕ) (A : Finset ℕ), A ⊆ Finset.range N → 64 * 
         exact hSB)
     (by
       intro i hi
-      have hi' := Finset.mem_erase.mp hi
-      have hik : i < 4 := Finset.mem_range.mp hi'.2
+      have hi' := mem_erase.mp hi
+      have hik : i < 4 := mem_range.mp hi'.2
       have hne : i ≠ j := hi'.1
       have hcast : ((j : ℕ) : ZMod (6 * N + 1)) - ((i : ℕ) : ZMod (6 * N + 1)) = (((j : ℤ) - (i : ℤ) : ℤ) : ZMod (6 * N + 1)) := by
         push_cast
@@ -735,8 +736,8 @@ theorem h2_main : ∀ (N : ℕ) (A : Finset ℕ), A ⊆ Finset.range N → 64 * 
   have hUeq : (∑ x, ∑ u, ∑ v, ∑ w, f x * f (x + u) * f (x + v) * f (x + w) *
         f (x + u + v) * f (x + u + w) * f (x + v + w) * f (x + u + v + w)) = U := by
     rw [hU, cube_three]
-    refine Finset.sum_congr rfl fun x _ => Finset.sum_congr rfl fun u _ =>
-      Finset.sum_congr rfl fun v _ => Finset.sum_congr rfl fun w _ => ?_
+    refine sum_congr rfl fun x _ => sum_congr rfl fun u _ =>
+      sum_congr rfl fun v _ => sum_congr rfl fun w _ => ?_
     ring
   rw [hUeq, ← hX]
   have hre : (2 : ℝ) ^ 60 * (N : ℝ) ^ 28 * U = 2 ^ 60 * ((N : ℝ) ^ 28 * U) := by ring

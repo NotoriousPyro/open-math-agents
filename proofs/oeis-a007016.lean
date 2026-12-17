@@ -1,4 +1,6 @@
 import OMAStatements.S_oeis_a007016
+set_option synthInstance.maxHeartbeats 200000 in
+section
 
 noncomputable section
 
@@ -442,32 +444,24 @@ namespace A007016
 open Polynomial TrivSqZeroExt
 open scoped Polynomial RightActions
 
-set_option synthInstance.maxHeartbeats 200000 in
 abbrev Dual (R : Type*) := TrivSqZeroExt R R
-set_option synthInstance.maxHeartbeats 200000 in
 abbrev Bi (R : Type*) := Dual (Dual R)
 
 variable {R : Type*} [CommRing R]
 
-set_option synthInstance.maxHeartbeats 200000 in
 def bx : Bi R := inl (inr 1)
-set_option synthInstance.maxHeartbeats 200000 in
 def by' : Bi R := inr 1
 
-set_option synthInstance.maxHeartbeats 200000 in
 def pureBi : R →+* Bi R := (inlHom (Dual R) (Dual R)).comp (inlHom R R)
 
-set_option synthInstance.maxHeartbeats 200000 in
 /-- Extract the coefficient of the product of the two square-zero variables. -/
 def mixed : Bi R →+ R where
   toFun u := u.snd.snd
   map_zero' := rfl
   map_add' _ _ := rfl
 
-set_option synthInstance.maxHeartbeats 200000 in
 @[simp] theorem mixed_apply (u : Bi R) : mixed u = u.snd.snd := rfl
 
-set_option synthInstance.maxHeartbeats 200000 in
 @[simp] theorem mixed_hit (i j : ℕ) :
     mixed ((bx : Bi R)^i * by'^j) = if i = 1 ∧ j = 1 then 1 else 0 := by
   have hx : (bx : Bi R)^2 = 0 := by simp [bx, pow_two, inl_mul_inl]
@@ -477,15 +471,12 @@ set_option synthInstance.maxHeartbeats 200000 in
   all_goals try simp [show j + 1 + 1 = j + 2 by omega, pow_add, hy]
   all_goals simp [bx, by', snd_mul]
 
-set_option synthInstance.maxHeartbeats 200000 in
 private def four {R : Type*} (a b c d : R) : Bi R := ((a, b), (c, d))
-set_option synthInstance.maxHeartbeats 200000 in
 @[simp] private theorem four00 {R : Type*} (a b c d : R) : (four a b c d).fst.fst = a := rfl
 @[simp] private theorem four10 {R : Type*} (a b c d : R) : (four a b c d).fst.snd = b := rfl
 @[simp] private theorem four01 {R : Type*} (a b c d : R) : (four a b c d).snd.fst = c := rfl
 @[simp] private theorem four11 {R : Type*} (a b c d : R) : (four a b c d).snd.snd = d := rfl
 
-set_option synthInstance.maxHeartbeats 200000 in
 /-- Lift a coefficient and place it in the chosen square-zero component. -/
 def liftBi (f : R →+* ℤ[X]) : Bi R →+* Bi ℤ[X] where
   toFun u := four (f u.fst.fst) (f u.fst.snd) (f u.snd.fst) (f u.snd.snd)
@@ -494,15 +485,12 @@ def liftBi (f : R →+* ℤ[X]) : Bi R →+* Bi ℤ[X] where
   map_add' _ _ := by apply TrivSqZeroExt.ext <;> apply TrivSqZeroExt.ext <;> simp
   map_mul' _ _ := by apply TrivSqZeroExt.ext <;> apply TrivSqZeroExt.ext <;> simp [snd_mul, smul_eq_mul]
 
-set_option synthInstance.maxHeartbeats 200000 in
 @[simp] theorem liftBi_apply (f : R →+* ℤ[X]) (u : Bi R) :
     liftBi f u = four (f u.fst.fst) (f u.fst.snd) (f u.snd.fst) (f u.snd.snd) := rfl
 
-set_option synthInstance.maxHeartbeats 200000 in
 def toBiPolynomial : (Bi ℤ)[X] →+* Bi ℤ[X] :=
   eval₂RingHom (liftBi (C : ℤ →+* ℤ[X])) (pureBi (X : ℤ[X]))
 
-set_option synthInstance.maxHeartbeats 200000 in
 theorem mixed_moment (p : (Bi ℤ)[X]) :
     mixed (moment p) = moment (mixed (toBiPolynomial p)) := by
   induction p using Polynomial.induction_on' with
@@ -517,15 +505,12 @@ theorem mixed_moment (p : (Bi ℤ)[X]) :
     rw [he, moment_monomial]
     simp [snd_mul, smul_eq_mul]
 
-set_option synthInstance.maxHeartbeats 200000 in
 def blockQ (A B : R) : Bi R :=
   four A B B 0
 
-set_option synthInstance.maxHeartbeats 200000 in
 def centerQ (A : R) : Bi R :=
   four A 0 0 1
 
-set_option synthInstance.maxHeartbeats 200000 in
 theorem mixed_block (A B : R) (m : ℕ) :
     mixed (blockQ A B ^ (m+2)) = (m+2 : R)*(m+1 : R)*A^m*B^2 := by
   rw [mixed_apply, snd_pow]
@@ -534,7 +519,6 @@ theorem mixed_block (A B : R) (m : ℕ) :
   simp [blockQ]
   ring
 
-set_option synthInstance.maxHeartbeats 200000 in
 theorem mixed_center (A B T : R) (m : ℕ) :
     mixed (centerQ T * blockQ A B ^ (m+2)) =
       (m+2 : R)*(m+1 : R)*T*A^m*B^2 + A^(m+2) := by
@@ -552,36 +536,29 @@ namespace A007016
 open Finset Polynomial TrivSqZeroExt
 open scoped BigOperators Polynomial RightActions
 
-set_option synthInstance.maxHeartbeats 200000 in
 def fiber {m b : ℕ} : Fin m ⊕ Fin b → Type
   | .inl _ => Fin 2
   | .inr _ => Fin 1
 
-set_option synthInstance.maxHeartbeats 200000 in
 instance fiberFintype {m b : ℕ} (i : Fin m ⊕ Fin b) : Fintype (fiber i) := by
   cases i <;> exact inferInstanceAs (Fintype (Fin _))
 
-set_option synthInstance.maxHeartbeats 200000 in
 instance fiberDecidableEq {m b : ℕ} (i : Fin m ⊕ Fin b) : DecidableEq (fiber i) := by
   cases i <;> exact inferInstanceAs (DecidableEq (Fin _))
 
-set_option synthInstance.maxHeartbeats 200000 in
 abbrev Board (m b : ℕ) := Sigma (@fiber m b)
 
-set_option synthInstance.maxHeartbeats 200000 in
 def locate {m b : ℕ} (x : Board m b) : Fin (2*m+b) :=
   match x with
   | ⟨.inl i, j⟩ =>
     if (show Fin 2 from j).val = 0 then ⟨i, by omega⟩ else ⟨2*m+b-1-i, by omega⟩
   | ⟨.inr j, _⟩ => ⟨m+j, by omega⟩
 
-set_option synthInstance.maxHeartbeats 200000 in
 def identify {m b : ℕ} (x : Fin (2*m+b)) : Board m b :=
   if h : (x : ℕ) < m then ⟨.inl ⟨x,h⟩, (0 : Fin 2)⟩
   else if h' : (x : ℕ) < m+b then ⟨.inr ⟨x-m, by omega⟩, (0 : Fin 1)⟩
   else ⟨.inl ⟨2*m+b-1-x, by omega⟩, (1 : Fin 2)⟩
 
-set_option synthInstance.maxHeartbeats 200000 in
 def boardEquiv (m b : ℕ) : Board m b ≃ Fin (2*m+b) where
   toFun := locate
   invFun := identify
@@ -617,13 +594,11 @@ def boardEquiv (m b : ℕ) : Board m b ≃ Fin (2*m+b) where
       · simp [locate]; omega
       · simp [locate]; omega
 
-set_option synthInstance.maxHeartbeats 200000 in
 def reflect {m b : ℕ} (x : Board m b) : Board m b :=
   match x with
   | ⟨.inl i, j⟩ => ⟨.inl i, Fin.rev j⟩
   | ⟨.inr i, j⟩ => ⟨.inr i, j⟩
 
-set_option synthInstance.maxHeartbeats 200000 in
 theorem locate_reflect {m b : ℕ} (hb : b ≤ 1) (i : Board m b) :
     locate (reflect i) = Fin.rev (locate i) := by
   rcases i with ⟨i,j⟩
@@ -636,17 +611,13 @@ theorem locate_reflect {m b : ℕ} (hb : b ≤ 1) (i : Board m b) :
     simp [locate, reflect, Fin.val_rev]
     omega
 
-set_option synthInstance.maxHeartbeats 200000 in
 def boxWeight (i j : Fin 2) : Bi ℤ := if i = j then bx-1 else by'-1
-set_option synthInstance.maxHeartbeats 200000 in
 def pivotWeight (_ _ : Fin 1) : Bi ℤ := bx*by'-1
 
-set_option synthInstance.maxHeartbeats 200000 in
 def boardWeight {m b : ℕ} : ∀ i : Fin m ⊕ Fin b, fiber i → fiber i → Bi ℤ
   | .inl _ => boxWeight
   | .inr _ => pivotWeight
 
-set_option synthInstance.maxHeartbeats 200000 in
 theorem box_rook :
     rook (fun _ : Fin 2 => Function.Embedding.refl (Fin 2)) boxWeight =
       X^2 + C (2*(bx-1)+2*(by'-1)) * X + C ((bx-1)^2+(by'-1)^2) := by
@@ -669,7 +640,6 @@ theorem box_rook :
     Fin.prod_univ_two, ← C_mul_X_pow_eq_monomial, C_ofNat]
   ring
 
-set_option synthInstance.maxHeartbeats 200000 in
 theorem pivot_rook :
     rook (fun _ : Fin 1 => Function.Embedding.refl (Fin 1)) pivotWeight =
       X + C (bx*by'-1) := by
@@ -683,7 +653,6 @@ theorem pivot_rook :
   simp [F, e, Equiv.funUnique, Equiv.piUnique, valid, inactive, weight, pivotWeight,
     Fintype.sum_option, monomial_zero_left, monomial_one_one_eq_X]
 
-set_option synthInstance.maxHeartbeats 200000 in
 theorem box_poly :
     toBiPolynomial
       (X^2 + C (2*((bx : Bi ℤ)-1)+2*(by'-1)) * X + C ((bx-1)^2+(by'-1)^2)) =
@@ -696,13 +665,11 @@ theorem box_poly :
   apply TrivSqZeroExt.ext <;> apply TrivSqZeroExt.ext <;>
     simp [pureBi, bx, by', blockQ, q, z, pow_two, snd_mul, smul_eq_mul, h2f, h2s, hf, hs] <;> ring
 
-set_option synthInstance.maxHeartbeats 200000 in
 theorem pivot_poly : toBiPolynomial (X + C ((bx : Bi ℤ)*by'-1)) = centerQ (X-1) := by
   simp only [map_add, toBiPolynomial, coe_eval₂RingHom, eval₂_X, eval₂_C]
   apply TrivSqZeroExt.ext <;> apply TrivSqZeroExt.ext <;>
     simp [pureBi, bx, by', centerQ, snd_mul, smul_eq_mul, sub_eq_add_neg]
 
-set_option synthInstance.maxHeartbeats 200000 in
 private theorem localHit {m b : ℕ} (i j : Board m b) :
     (1 + ∑ x : fiber i.1, if j = blockRow i x then boardWeight i.1 i.2 x else 0) =
       (if j = i then bx else 1) * (if j = reflect i then by' else 1) := by
@@ -741,7 +708,6 @@ private theorem localHit {m b : ℕ} (i j : Board m b) :
     have hh (x : fiber i) : (⟨j,v⟩ : Board m b) ≠ blockRow ⟨i,u⟩ x := hd x
     simp [hh, hd, hnr]
 
-set_option synthInstance.maxHeartbeats 200000 in
 private theorem product_hits {n : ℕ} (σ : Equiv.Perm (Fin n)) :
     mixed (∏ i : Fin n, (if σ i = i then (bx : Bi ℤ) else 1) *
       (if σ i = Fin.rev i then by' else 1)) =
@@ -750,7 +716,6 @@ private theorem product_hits {n : ℕ} (σ : Equiv.Perm (Fin n)) :
   rw [Finset.prod_mul_distrib, ← Finset.prod_filter, ← Finset.prod_filter]
   simp only [Finset.prod_const, mixed_hit]
 
-set_option synthInstance.maxHeartbeats 200000 in
 theorem rook_count (m b : ℕ) (hb : b ≤ 1) :
     (OMA.S_oeis_a007016.a (2*m+b) : ℤ) =
       mixed (moment (rook blockRow (fun row : Board m b => fun x => boardWeight row.1 row.2 x))) := by
@@ -775,7 +740,6 @@ theorem rook_count (m b : ℕ) (hb : b ≤ 1) :
       have hr : e (reflect i) = Fin.rev (e i) := locate_reflect hb i
       simp only [Equiv.permCongr_apply, Equiv.symm_apply_apply, ← hr, e.injective.eq_iff]
 
-set_option synthInstance.maxHeartbeats 200000 in
 private theorem weight_polynomial (m b : ℕ) :
     toBiPolynomial
       (rook blockRow
@@ -790,7 +754,6 @@ private theorem weight_polynomial (m b : ℕ) :
       toBiPolynomial (rook (fun _ : Fin 1 => Function.Embedding.refl (Fin 1)) pivotWeight)) = _
     simp only [pivot_rook, pivot_poly, Finset.prod_const, Finset.card_univ, Fintype.card_fin]
 
-set_option synthInstance.maxHeartbeats 200000 in
 theorem even_count (m : ℕ) :
     (OMA.S_oeis_a007016.a (2*m+4) : ℤ) = hits (2*m+4) := by
   rw [show 2*m+4 = 2*(m+2)+0 by omega, rook_count (m+2) 0 (by omega),
@@ -802,7 +765,6 @@ theorem even_count (m : ℕ) :
     ring
   rw [hm, moment_C_mul]
 
-set_option synthInstance.maxHeartbeats 200000 in
 theorem odd_count (m : ℕ) :
     (OMA.S_oeis_a007016.a (2*m+5) : ℤ) = hits (2*m+5) := by
   rw [show 2*m+5 = 2*(m+2)+1 by omega, rook_count (m+2) 1 (by omega),
@@ -815,7 +777,6 @@ theorem odd_count (m : ℕ) :
     ring
   rw [hm, map_add, moment_C_mul, U]
 
-set_option synthInstance.maxHeartbeats 200000 in
 theorem count_eq_hits (n : ℕ) : (OMA.S_oeis_a007016.a n : ℤ) = hits n := by
   by_cases hn : n < 4
   · interval_cases n <;> decide
@@ -828,6 +789,5 @@ theorem count_eq_hits (n : ℕ) : (OMA.S_oeis_a007016.a n : ℤ) = hits n := by
 
 end A007016
 
-set_option synthInstance.maxHeartbeats 200000 in
 theorem OMA.solution : type_of% @OMA.S_oeis_a007016.main := by
   exact A007016.recurrence_of_hits A007016.count_eq_hits
