@@ -3,6 +3,9 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 source <(sed -n '
+  /^gm_tick() {/,/^}/p
+  /^gm_count() {/,/^}/p
+  /^fetch_group() {/,/^}/p
   /^fetch_missing_from_slots() {/,/^}/p
   /^group_builder_enabled() {/,/^}/p
   /^slot_pin_matches() {/,/^}/p
@@ -28,27 +31,40 @@ done
 cd work_1
 timeout() {
   case "$*" in
-    *gm-objects.*) echo pool >> calls; [[ $simulate != error ]] || return 1 ;;
+    *gm-objects.*) echo pool >> calls; [[ $simulate != error && $simulate != prior ]] || return 1 ;;
+    *" origin "*) echo remote >> calls; return 1 ;;
     *file://*) echo single >> calls ;;
   esac
   command timeout "$@"
 }
 trial() {
-  local simulate=$1 previous=$2 expected=$3
+  local simulate=$1 expected=$2
   git init -q "$simulate"
   G="git -C $simulate"
   MYREPO=$PWD/$simulate/.git
   : > calls
-  fetch_missing_from_slots "$previous"
+  fetch_missing_from_slots 0
   [[ $(<calls) == "$expected" ]]
   for i in 1 2 3; do $G cat-file -e "${head[$i]}^{commit}"; done
 }
-trial clean 0 pool
-trial error 0 $'pool\nsingle\nsingle\nsingle\nsingle'
-trial prior 1 $'single\nsingle\nsingle\nsingle'
+trial clean pool
+trial error $'pool\nsingle\nsingle\nsingle\nsingle'
+# A failed initial pool and remote fetch must go straight to serial recovery.
+(
+  simulate=prior FETCH_TIMEOUT=5 transfer_note= OMA_GM_TICKS=$PWD/ticks
+  git init -q prior
+  G="git -C prior"
+  MYREPO=$PWD/prior/.git
+  $G commit --allow-empty -qm main
+  : > calls
+  fetch_group "$($G rev-parse HEAD)"
+  [[ $(<calls) == $'pool\nremote\nsingle\nsingle\nsingle\nsingle' ]]
+  grep -q '^gmslotsdone ' ticks
+  for i in "${REQS[@]}"; do $G cat-file -e "${head[$i]}^{commit}"; done
+)
 # A changed pin cannot substitute for the original fourth head.
 git -C ../base_5 commit --allow-empty -qm changed
 git -C ../base_5 update-ref refs/oma/req/4 HEAD
-trial moved 0 $'pool\nsingle'
+trial moved $'pool\nsingle'
 if $G cat-file -e "${head[4]}^{commit}" 2>/dev/null; then exit 1; fi
 echo 'slot recovery passed'
