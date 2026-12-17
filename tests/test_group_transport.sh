@@ -73,31 +73,54 @@ $G config pack.window 3
 wave 60
 [[ -s local_fetch && $(cat local_fetch) != *'fetch.unpackLimit'* ]]
 $G config --unset pack.window
-# Exercise the pack policy independently of the growth-wave size limit.
+# Inspect the actual disposable sender before the local Git transfer.
+# Only batches of 3..40 pins receive pack settings. Existing policies win.
 (
   pins=()
+  for i in {1..41}; do
+    src=$GITHUB_WORKSPACE/base_$i/.git
+    if (( i > 9 )); then
+      git init --bare -q "$src"
+      heads[i]=$(git -C "$src" commit-tree "$(git -C "$src" mktree </dev/null)" -m "trial $i")
+      git -C "$src" update-ref "refs/oma/req/$i" "${heads[i]}"
+    fi
+    slot_pin_matches "$i" "${heads[i]}" "$src"
+    pins+=("$i"$'\t'"${heads[i]}"$'\t'"$src")
+  done
   timeout() {
-    local arg
+    local arg stage='' unpack='' config
+    [[ $1 == -k && $2 == 2 && $3 == 15 ]] || return 1
     for arg in "$@"; do
-      if [[ $arg == file://*/gm-objects.* ]]; then
-        git --git-dir="${arg#file://}" config --get pack.window > window || :
-      fi
+      case $arg in
+        file://*) stage=${arg#file://} ;;
+        fetch.unpackLimit=*) unpack=$arg ;;
+      esac
     done
-    echo "$*" > local_fetch
+    [[ -d $stage ]] || return 1
+    config=$(git -C "$stage" config --local --get-regexp '^pack\.' || :)
+    if [[ $expected == tuned ]]; then
+      [[ $unpack == fetch.unpackLimit=8 && $config == $'pack.threads 1\npack.window 1' ]] || return 1
+    else
+      [[ -z $unpack && -z $config ]] || return 1
+    fi
     command timeout "$@"
   }
-  for i in {1..41}; do
-    pins+=("$i"$'\t'"${heads[1]}"$'\t'"$GITHUB_WORKSPACE/base_1/.git")
-    case $i in
-      3|8|12|40)
-        fetch_slot_batch "${pins[@]}"
-        [[ $(cat window) == 1 && $(cat local_fetch) == *'fetch.unpackLimit=8'* ]] ;;
-      41)
-        fetch_slot_batch "${pins[@]}"
-        [[ ! -s window && $(cat local_fetch) != *'fetch.unpackLimit'* ]] ;;
-    esac
+  batch() {
+    local expected=$2
+    fetch_slot_batch "${pins[@]:0:$1}"
+  }
+  batch 2 plain
+  for i in 3 7 8 11 12 24 25 32 33 40; do batch "$i" tuned; done
+  batch 41 plain
+  for key in pack.threads pack.window pack.windowMemory fetch.unpackLimit transfer.unpackLimit; do
+    $G config "$key" 3
+    batch 24 plain
+    [[ $($G config --get "$key") == 3 ]]
+    $G config --unset "$key"
   done
+  [[ ! -e $MYREPO/objects/info/alternates && -z $($G show-ref || :) ]]
 )
+
 remote_growth 20
 [[ ! -s local_fetch ]]
 ( timeout() { return 124; }; remote_growth 60 )

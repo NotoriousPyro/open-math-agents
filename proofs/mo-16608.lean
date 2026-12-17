@@ -2,11 +2,6 @@ import OMAStatements.S_mo_16608
 
 -- Proof for MathOverflow 16608: ψ(1 - x/2) = ψ(-x/2) - 2/x and Γ(1 - x) = -x Γ(-x), then algebra.
 
-namespace OMA.P16608
-open Complex OMA.S_mo_16608
-
-end OMA.P16608
-
 open Complex OMA.S_mo_16608 in
 theorem OMA.solution : type_of% @OMA.S_mo_16608.main := by
   intro x hx

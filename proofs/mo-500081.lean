@@ -34,8 +34,6 @@ private theorem stage_iff {S : Type} [CommRing S] (I : Ideal S) (f : S) :
     have hmem := (mem_iff z).mpr hm
     rwa [h, Ideal.mem_bot] at hmem
 
-open OMA.S_mo_500081
-
 private theorem mixed_constant_zero {R : Type} [CommRing R] {n : ℕ}
     (A : Fin n → Matrix (Fin n) (Fin n) R) (i : Fin n) :
     MvPolynomial.constantCoeff (mixed A i) = 0 := by
@@ -76,24 +74,9 @@ private theorem mixed_regular_criterion {R : Type} [CommRing R] [Nontrivial R]
 
 end MixedProof
 
-
 /-! A dimension-four example separating regularity over ℚ from regularity over ℤ.
 The characteristic-zero fiber consists of the origin. A nonzero integral class
 annihilated by the fourth form proves failure of regularity directly. -/
 
-namespace OMA.S_mo_500081.Example
-
-open Matrix MvPolynomial
-
-def basisMatrices : Fin 4 → Matrix (Fin 4) (Fin 4) ℤ :=
-  ![!![1,0,0,0; 0,1,0,0; 0,0,0,1; -1,0,-1,-1],
-    1,
-    !![1,0,0,0; 0,1,0,0; 0,-1,1,0; 0,-1,0,1],
-    !![3,-1,0,1; 1,0,0,-1; 1,0,-1,-1; 1,0,0,-2]]
-
-private noncomputable abbrev f := mixed basisMatrices
-end OMA.S_mo_500081.Example
-
-theorem OMA.solution : type_of% @OMA.S_mo_500081.main := by
-  intro R _ _ n A
-  exact MixedProof.mixed_regular_criterion A
+theorem OMA.solution : type_of% @OMA.S_mo_500081.main :=
+  fun _ _ _ _ A => MixedProof.mixed_regular_criterion A
