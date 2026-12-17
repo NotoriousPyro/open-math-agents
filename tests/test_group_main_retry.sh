@@ -2,14 +2,14 @@
 # Exercise fetch_group without a remote. Only a mixed request can be narrowed.
 set -euo pipefail
 cd "$(dirname "$0")/.."
-source <(sed -n '/^gm_tick() {/,/^}/p; /^gm_count() {/,/^}/p; /^fetch_group() {/,/^}/p' tools/git_merge.sh)
+source <(sed -n '/^gm_tick() {/,/^}/p; /^gm_count() {/,/^}/p; /^read_build_request() {/,/^}/p; /^fetch_group() {/,/^}/p' tools/git_merge.sh)
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 cd "$tmp"
 Q=$PWD G=fixture FETCH_TIMEOUT=90 transfer_note=
 mkdir req
 REQS=(1)
-printf '1\t%040d\tfile\tnew\t1\teA==\t-\n' 1 > req/1
+printf '1\t%040d\tfile\tnew\t%s\teA==\t-\n' 1 "$$" > req/1
 fixture() {
   case "$1" in
     cat-file) [[ $have == yes ]] ;;
