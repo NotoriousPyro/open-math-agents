@@ -183,4 +183,64 @@ options 36 ''
   MERGER_LOCAL_MAIN=0 trial off "$next" "$next" 1
   trial unverified "" "$next" 1
 )
+(
+  source <(sed -n '
+    /^gm_count() {/,/^}/p
+    /^gm_tick() {/,/^}/p
+    /^cache_published_main() (/,/^)/p
+    /^release_main_lock() {/,/^}/p
+    /^finish_single_push() {/,/^}/p
+    /^copy_confirmed_main() (/,/^)/p' "$writer")
+  mkdir postpush
+  cd postpush
+  export GITHUB_WORKSPACE=$PWD OMA_GM_TICKS=$PWD/ticks
+  unset MERGER_LOCAL_MAIN
+  touch base.lock
+  git init -q -b main base
+  git -C base commit --allow-empty -qm seed
+  seed=$(git -C base rev-parse HEAD)
+  git clone -q --bare base origin.git
+  git clone -q --no-local origin.git base_1
+  git clone -q --no-local origin.git base_2
+  mkdir work_1 work_2
+  ln -s ../base_1 work_1/base
+  ln -s ../base_2 work_2/base
+  echo keep > base/.git/FETCH_HEAD
+  echo keep > base_refreshed_at
+  cd work_1
+  echo landed > base/file
+  $G add file
+  tree=$($G write-tree)
+  first=$($G commit-tree "$tree" -p "$seed" -m first)
+  last=$($G commit-tree "$tree" -p "$first" -m last)
+  exec 8>../writer.lock
+  timeout() {
+    flock -n ../writer.lock true || return 1
+    [[ ${simulate_failure:-0} == 0 ]] || return 124
+    command timeout "$@"
+  }
+  store() {
+    flock 8
+    release_main_lock "$1" "$2"
+    tail -1 ../ticks | grep -qx "#gmmainstore $3"
+  }
+  $G push -q origin "$first:refs/heads/main"
+  MERGER_LOCAL_MAIN=0 store "$seed" "$first" off
+  ( exec 9<../base.lock; flock -s 9; store "$seed" "$first" busy )
+  simulate_failure=1 store "$seed" "$first" failed
+  if git -C ../base cat-file -e "$first^{commit}" 2>/dev/null; then exit 1; fi
+  store "$seed" "$first" stored
+  $G push -q origin "$last:refs/heads/main"
+  flock 8
+  [[ $(finish_single_push "$first" "$last") == "$last" ]]
+  # A delayed earlier writer cannot replace the newer entry.
+  release_main_lock "$seed" "$first"
+  cd ../work_2
+  copy_confirmed_main "$last"
+  grep -qx '#gmmainsrc recent' ../ticks
+  [[ $($G show "$last:file") == landed && $($G rev-parse HEAD) == "$seed" ]]
+  [[ $(git -C ../base rev-parse HEAD) == "$seed" && ! -e ../base/file ]]
+  [[ $(cat ../base/.git/FETCH_HEAD) == keep && $(cat ../base_refreshed_at) == keep ]]
+  git -C ../base diff --quiet HEAD
+)
 echo 'group transport passed'

@@ -347,6 +347,53 @@ landed_in_main() {  # 0 landed, 1 not (a main past MAIN without the tip in its l
   return "$rc"
 }
 
+# After a successful direct push, pin the tip for the next verified read.
+# Use the dispatcher's existing recent-main expiry, never reset its checkout
+# or freshness clock. Late writers create separate refs and cannot roll back HEAD.
+cache_published_main() (
+  local old=$1 tip=$2 root=${GITHUB_WORKSPACE:-} src fd ctl="" ref
+  [[ $old =~ ^[0-9a-f]{40}$ && $tip =~ ^[0-9a-f]{40}$ && $root == /* &&
+     -f $root/base.lock && -d $root/base/.git && ${MERGER_LOCAL_MAIN:-1} == 1 ]] ||
+    { gm_count gmmainstore off; return 0; }
+  src=$(cd base/.git && pwd -P) || return 1
+  [[ $src == "$root"/base_* && ${src#"$root/base_"} =~ ^[1-9][0-9]*/\.git$ &&
+     ! -e $src/objects/info/alternates && ! base -ef $root/base ]] || return 1
+  exec {fd}< "$root/base.lock" || return 1
+  flock -xn "$fd" || { gm_count gmmainstore busy; return 0; }
+  read -r ctl 2>/dev/null < "$root/base/.github/merger-local-main" || :
+  [[ ${ctl,,} != off* ]] || { gm_count gmmainstore off; return 0; }
+  export GIT_ALLOW_PROTOCOL=file GIT_NO_LAZY_FETCH=1
+  local -a shared=(git --no-lazy-fetch -C "$root/base")
+  # An outside push or a skipped update can leave the previous main absent.
+  # In that case negotiate from the snapshot the slot was seeded with.
+  if ! "${shared[@]}" cat-file -e "$old^{commit}"; then
+    old=$($G --no-lazy-fetch rev-parse --verify 'HEAD^{commit}') &&
+      "${shared[@]}" cat-file -e "$old^{commit}" ||
+      { gm_count gmmainstore nocommon; return 0; }
+  fi
+  ref="refs/oma/recent-main/$(date -u +%s)-${tip:0:12}"
+  if timeout -k 1 6 "${shared[@]}" fetch -q --no-tags --depth=1 \
+      --no-recurse-submodules --no-write-fetch-head --no-auto-maintenance \
+      --negotiation-tip="$old" "file://$src" "$tip" &&
+      "${shared[@]}" cat-file -e "$tip^{tree}" &&
+      "${shared[@]}" update-ref "$ref" "$tip" ""; then
+    gm_count gmmainstore stored
+  else
+    gm_count gmmainstore failed
+  fi
+)
+
+release_main_lock() {
+  flock -u 8 || return 1
+  [[ -z $2 ]] || cache_published_main "$1" "$2" >/dev/null 2>&1 || :
+}
+
+finish_single_push() {
+  release_main_lock "$1" "$2" || :
+  echo "$2"
+  exit 0
+}
+
 # The one-by-one merge (v1), used when the group commit hands a request back.
 merge_alone() {
   [[ -z $pooled_blob ]] || fail "checked addition needs a confirmed group" 3
@@ -370,16 +417,16 @@ merge_alone() {
     CHANGES=$($G diff-tree -r --name-status "$MAIN" "$TREE")
     [ "$CHANGES" = "$(printf 'A\t%s' "$FPATH")" ] || [ "$CHANGES" = "$(printf 'M\t%s' "$FPATH")" ] || fail "unexpected change: $CHANGES"
     C=$($G "${ID[@]}" commit-tree "$TREE" -p "$MAIN" -p "$HEAD_SHA" -m "$MSG") || fail "cannot commit"
-    if OUT=$(writer_transport timeout -k 5 "$PUSH_TIMEOUT" $G -c push.negotiate=true push -q origin "$C:refs/heads/main" 2>&1); then echo "$C"; exit 0
+    if OUT=$(writer_transport timeout -k 5 "$PUSH_TIMEOUT" $G -c push.negotiate=true push -q origin "$C:refs/heads/main" 2>&1); then finish_single_push "$MAIN" "$C"
     else PRC=$?; [[ $PRC == 124 || $PRC == 137 ]] && OUT+=" (push timed out after ${PUSH_TIMEOUT} s)"; fi
     if [[ $OUT == *"push timed out after"* ]]; then
       # Never fall through to the single-parent push after a timeout: the two-parent push may still land.
-      if refs_landed "$C"; then echo "$C"; exit 0; fi
+      if refs_landed "$C"; then finish_single_push "$MAIN" "$C"; fi
       echo "push: timed out, retrying on the live main" >&2
       flock -u 8; sleep 10; continue
     fi
     if [[ $OUT == *"$REFS_FAIL"* ]]; then
-      if refs_landed "$C"; then echo "$C"; exit 0; fi
+      if refs_landed "$C"; then finish_single_push "$MAIN" "$C"; fi
       echo "push: GitHub ref update failed, retrying" >&2
       flock -u 8; sleep 10; continue
     fi
@@ -393,7 +440,7 @@ merge_alone() {
     if OUT=$(writer_transport timeout -k 5 "$PUSH_TIMEOUT" $G push -q origin "$C:refs/heads/main" 2>&1) ||
        { PRC=$?; [[ $PRC == 124 || $PRC == 137 ]] && refs_landed "$C"; }; then
       gh api -X PATCH "repos/$REPO/pulls/$PR" -f state=closed >/dev/null 2>&1 || true
-      echo "$C"; exit 0
+      finish_single_push "$MAIN" "$C"
     fi
     printf '%s' "$OUT" | grep -qiE "fetch first|non-fast-forward" && { flock -u 8; sleep 1; continue; }
     declare -F push_refused_lock_race >/dev/null && push_refused_lock_race "$OUT" && { writer_clock_restore || :; flock -u 8; sleep 1; continue; }
@@ -736,8 +783,15 @@ copy_confirmed_main() (
   flock -sn "$fd" || { gm_count gmmaincopy busy; return 1; }
   read -r ctl 2>/dev/null < "$root/base/.github/merger-local-main" || :
   [[ ${ctl,,} != off* ]] || { gm_count gmmaincopy off; return 1; }
-  [[ $(git -C "$root/base" rev-parse --verify HEAD) == "$sha" ]] ||
-    { gm_count gmmaincopy miss; return 1; }
+  if [[ $(git -C "$root/base" rev-parse --verify HEAD) == "$sha" ]]; then
+    gm_count gmmainsrc head
+  elif [[ -n $(git --no-lazy-fetch -C "$root/base" for-each-ref --points-at "$sha" \
+      --format='%(refname)' refs/oma/recent-main/) ]]; then
+    gm_count gmmainsrc recent
+  else
+    gm_count gmmaincopy miss
+    return 1
+  fi
   # Like local_lint_main, require a common commit to avoid copying the
   # entire shallow checkout. Keep the worker's refs and FETCH_HEAD intact.
   have=$($G --no-lazy-fetch rev-parse --verify 'HEAD^{commit}') &&
@@ -1713,6 +1767,11 @@ lead() {
       fi
       if (( publish_status == 0 )); then
         if (( push_clean )); then
+          # Only full local builders can supply the published tree. A receipt
+          # may still be waiting for publication by another writer.
+          if [[ $BUILDER == index || $BUILDER == group ]]; then
+            cache_old=$MAIN; cache_tip=$TIP
+          fi
           # Shared transport has already recorded both ends under the main lock.
           [[ ${OMA_WRITER_SPACING:-} == 1 ]] || echo "$push_started" > /tmp/oma-last-group-push
         elif [[ $transfer_note != " shared-refs-confirmed" ]]; then
@@ -1842,7 +1901,7 @@ for (( ROUND=1; ROUND<=12; ROUND++ )); do
     [[ $RID != *.handoff ]] || fail "handed-off review is still waiting for the writer" 3
     rm -f "$Q/req/$RID"; fail "main locked"
   fi
-  LOCKED=0
+  LOCKED=0 cache_old="" cache_tip=""
   if (( GOT == 0 )); then LOCKED=1; [ -f "$Q/res/$RID" ] || lead; fi
   if [[ ${OMA_WRITER_SPACING:-} == 1 ]]; then flock -u 7; fi
   if [ -f "$Q/res/$RID" ]; then
@@ -1851,7 +1910,7 @@ for (( ROUND=1; ROUND<=12; ROUND++ )); do
     # Handed back alone: say so before the result disappears, so no leader starts a requeue gap meanwhile.
     case "$S" in OK|JOURNALED|RULE|DEFER|FAIL|HOLD) ;; *) : > "$Q/res/.alone.$RID" ;; esac
     rm -f "$Q/res/$RID"
-    (( LOCKED )) && flock -u 8
+    (( LOCKED )) && release_main_lock "$cache_old" "$cache_tip"
     if [[ $RID == *.handoff ]]; then
       case "$S" in JOURNALED|RULE|HOLD) ;; *) fail "handed-off review needs the ordinary retry queue" 3 ;; esac
     fi
@@ -1865,7 +1924,7 @@ for (( ROUND=1; ROUND<=12; ROUND++ )); do
       *) (( ! alternate_head )) || fail "alternate head needs a freshly confirmed group" 3; merge_alone ;;
     esac
   fi
-  (( LOCKED )) && flock -u 8
+  (( LOCKED )) && release_main_lock "$cache_old" "$cache_tip"
   if [[ ${OMA_WRITER_SPACING:-} == 1 ]]; then
     # The outer verdict timeout bounds a wait. Keep the registered request
     # while another publisher owns this window, without occupying its lock.
