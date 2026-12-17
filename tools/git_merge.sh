@@ -633,6 +633,23 @@ fetch_small_group() {
 # request missing (ALONE), never merges another commit.
 fetch_missing_from_slots() {
   local R P H F M PID B64 SRC deadline=$(( SECONDS + 60 ))
+  # With no verified main, fetch_group went straight to origin. After a
+  # failed mixed fetch, give the same pinned-slot transport one chance
+  # within the existing deadline. Never retry an earlier pooled attempt.
+  local -a pins=()
+  if (( ${1:-0} == 0 )) && group_builder_enabled 4; then
+    for R in "${REQS[@]}"; do
+      (( SECONDS < deadline )) || return 0
+      IFS=$'\t' read -r P H F M PID B64 SRC < "$Q/req/$R" || continue
+      slot_pin_matches "$P" "$H" "$SRC" 2>/dev/null || continue
+      $G --no-lazy-fetch cat-file -e "$H^{commit}" 2>/dev/null && continue
+      pins+=("$P"$'\t'"$H"$'\t'"$SRC")
+    done
+    if (( ${#pins[@]} >= 3 && SECONDS + 17 < deadline )); then
+      fetch_slot_batch "${pins[@]}" 2>/dev/null || :
+    fi
+  fi
+  # Check exact commits again, including after a partial or failed batch.
   for R in "${REQS[@]}"; do
     (( SECONDS < deadline )) || return 0
     IFS=$'\t' read -r P H F M PID B64 SRC < "$Q/req/$R" || continue
@@ -754,7 +771,7 @@ fetch_group() {
       if (( ${#wants[@]} )); then
         timeout -k 5 "$FETCH_TIMEOUT" $G fetch -q --no-tags --depth 1 origin "${wants[@]}" || return 1
       fi
-      fetch_missing_from_slots
+      fetch_missing_from_slots "$batch"
     fi
   fi
   if (( ${#wants[@]} )); then
