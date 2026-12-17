@@ -752,6 +752,9 @@ fetch_group() {
       # An unreadable main blocks the group. A missing late head only blocks
       # its own request. Keep the pinned objects already in the leader.
       if (( ${#wants[@]} )); then
+        # Without head refs this would repeat the identical main-only
+        # fetch under the writer lock. Leave retry pacing to the caller.
+        (( ${#HEADS[@]} )) || return 1
         timeout -k 5 "$FETCH_TIMEOUT" $G fetch -q --no-tags --depth 1 origin "${wants[@]}" || return 1
       fi
       fetch_missing_from_slots
