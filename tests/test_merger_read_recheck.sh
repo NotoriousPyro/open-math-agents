@@ -3,7 +3,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 eval "$(sed -n '/^git_read_note() {/,/^}/p; /^git_reads_paused() {/,/^}/p; /^merge_ref_allowed() {/,/^}/p' tools/verdict_one.sh)"
-grep -q '^elif merge_ref_allowed &&' tools/verdict_one.sh
+grep -q '^elif (( ! GIT_READS_PAUSED )) && merge_ref_allowed &&' tools/verdict_one.sh
 GITHUB_WORKSPACE=$(mktemp -d)
 trap 'rm -rf "$GITHUB_WORKSPACE"' EXIT
 cd "$GITHUB_WORKSPACE"

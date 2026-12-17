@@ -527,7 +527,6 @@ git_reads_paused() {
   return 0
 }
 merge_ref_allowed() {
-  (( ! GIT_READS_PAUSED )) || return 1
   # A missing ref is not a transport refusal. Preserve the conflict
   # check, and let the original control and probe reviews finish.
   if (( HEAD_FETCH_FAILED )) && [[ ${GIT_READ_ROLE:-} != probe && ${GIT_READ_ROLE:-} != control ]] &&
@@ -599,7 +598,7 @@ elif [[ -n ${GITHUB_WORKSPACE:-} && -r "$GITHUB_WORKSPACE/base/.github/merger-re
   tick filteredrefs
 # Bounded like every other read before the filing-order path is published: while this fetch hangs (GitHub read
 # failures, 9 Dec), every later review waits for this one (tools/merger_turn.py).
-elif merge_ref_allowed &&
+elif (( ! GIT_READS_PAUSED )) && merge_ref_allowed &&
    { timeout -k 5 "${MERGE_REF_FETCH_TIMEOUT:-60}" git -C base fetch -q --no-tags --depth 2 origin "refs/pull/$PR/merge" 2> merge_ref.err ||
      { note_failfast merge_ref.err; git_read_note F merge_ref.err; false; }; } &&
    { git_read_note S; [ "$(git -C base rev-parse FETCH_HEAD^2 2>/dev/null)" = "$HEAD_SHA" ]; }; then
