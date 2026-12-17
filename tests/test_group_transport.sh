@@ -111,4 +111,76 @@ retry=1 options 36 ''
 partial=1 options 36 ''
 $G config pack.threads 3
 options 36 ''
+# A live main-only read can use the dispatcher's checkout. Keep the origin
+# local and record every network fallback, including stale and busy cases.
+(
+  source <(sed -n '
+    /^gm_tick() {/,/^}/p
+    /^gm_count() {/,/^}/p
+    /^copy_confirmed_main() (/,/^)/p
+    /^read_build_request() {/,/^}/p
+    /^fetch_group() {/,/^}/p' "$writer")
+  mkdir main-only
+  cd main-only
+  export GITHUB_WORKSPACE=$PWD OMA_GM_TICKS=$PWD/ticks
+  unset MERGER_LOCAL_MAIN
+  touch base.lock
+  git init -q -b main base
+  git -C base commit --allow-empty -qm common
+  git clone -q --no-local base worker
+  echo fresh > base/file
+  git -C base add file
+  git -C base commit -qm fresh
+  current=$(git -C base rev-parse HEAD)
+  git clone -q --bare base origin.git
+  git -C base commit --allow-empty -qm ahead
+  next=$(git -C base rev-parse HEAD)
+  git -C origin.git fetch -q ../base "$next:refs/heads/main"
+  Q=$PWD REQS=(1) transfer_note= FETCH_TIMEOUT=5
+  mkdir req
+  printf '1\t%s\tfile\tnew\t%s\tdGVzdA==\t-\n' "$(git -C worker rev-parse HEAD)" "$$" > req/1
+  group_builder_enabled() { return 1; }
+  fetch_small_group() { return 1; }
+  timeout() {
+    case "$*" in
+      *" origin "*) echo origin >> calls ;;
+      *file://*) [[ $expected != failed ]] || return 124 ;;
+    esac
+    command timeout "$@"
+  }
+  # Each trial starts with a fresh worker missing the requested commit.
+  trial() (
+    local expected=$1 live=$2 source=$3 calls=$4
+    git -C base checkout -q --detach "$source"
+    mkdir "$expected"
+    cp -r worker "$expected/base"
+    cd "$expected"
+    if [[ $expected == nocommon ]]; then
+      $G checkout -q --orphan unrelated
+      $G commit --allow-empty -qm unrelated
+    fi
+    $G remote set-url origin "file://$GITHUB_WORKSPACE/origin.git"
+    echo keep > base/.git/FETCH_HEAD
+    : > "$OMA_GM_TICKS"
+    : > calls
+    fetch_group "$live"
+    [[ $(wc -l < calls) == "$calls" ]]
+    [[ $($G show "$MAIN:file") == fresh ]]
+    if [[ $expected == hit ]]; then
+      [[ $MAIN == "$current" && $(cat base/.git/FETCH_HEAD) == keep ]]
+    else
+      [[ $MAIN == "$next" ]]
+    fi
+    if [[ $expected == unverified ]]; then
+      if grep -q gmmaincopy "$OMA_GM_TICKS"; then exit 1; fi
+    else grep -qx "#gmmaincopy $expected" "$OMA_GM_TICKS"; fi
+  )
+  trial hit "$current" "$current" 0
+  trial failed "$next" "$next" 1
+  trial miss "$next" "$current" 1
+  trial nocommon "$next" "$next" 1
+  ( exec 9>base.lock; flock 9; trial busy "$next" "$next" 1 )
+  MERGER_LOCAL_MAIN=0 trial off "$next" "$next" 1
+  trial unverified "" "$next" 1
+)
 echo 'group transport passed'

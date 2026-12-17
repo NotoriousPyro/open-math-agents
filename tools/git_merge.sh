@@ -725,6 +725,36 @@ fetch_slot_batch() (
   [[ $actual == "$(printf '%s commit\n' "${pins[@]}")" ]]
 )
 
+# Only after live confirmation, and only when main is the last missing
+# object. A busy refresh must not queue the writer behind base.lock.
+copy_confirmed_main() (
+  local sha=$1 root=${GITHUB_WORKSPACE:-} have fd ctl=""
+  [[ $sha =~ ^[0-9a-f]{40}$ && $root == /* && -f $root/base.lock &&
+     -d $root/base/.git && ! base -ef $root/base && ${MERGER_LOCAL_MAIN:-1} == 1 ]] ||
+    { gm_count gmmaincopy off; return 1; }
+  exec {fd}< "$root/base.lock" || return 1
+  flock -sn "$fd" || { gm_count gmmaincopy busy; return 1; }
+  read -r ctl 2>/dev/null < "$root/base/.github/merger-local-main" || :
+  [[ ${ctl,,} != off* ]] || { gm_count gmmaincopy off; return 1; }
+  [[ $(git -C "$root/base" rev-parse --verify HEAD) == "$sha" ]] ||
+    { gm_count gmmaincopy miss; return 1; }
+  # Like local_lint_main, require a common commit to avoid copying the
+  # entire shallow checkout. Keep the worker's refs and FETCH_HEAD intact.
+  have=$($G --no-lazy-fetch rev-parse --verify 'HEAD^{commit}') &&
+    git --no-lazy-fetch -C "$root/base" cat-file -e "$have^{commit}" ||
+    { gm_count gmmaincopy nocommon; return 1; }
+  gm_tick gmmainstart
+  if GIT_ALLOW_PROTOCOL=file timeout -k 1 6 $G --no-lazy-fetch fetch -q --no-tags --depth=1 \
+      --no-recurse-submodules --no-write-fetch-head --no-auto-maintenance \
+      --negotiation-tip="$have" "file://$root/base" "$sha" &&
+      $G --no-lazy-fetch cat-file -e "$sha^{tree}"; then
+    gm_count gmmaincopy hit
+    return 0
+  fi
+  gm_count gmmaincopy failed
+  return 1
+)
+
 fetch_group() {
   local verified_main=${1:-} source_ref batch=0 checked=0 objects oid kind
   local -A present=()
@@ -784,6 +814,10 @@ fetch_group() {
         { [ "$SRC" != - ] && [ -d "$SRC" ] && $G fetch -q --no-tags --depth 1 "file://$SRC" "refs/oma/req/$P" 2>/dev/null; } || HEADS+=("refs/pull/$P/head")
       done
       gm_count gmleadfile "$(( slot_heads - ${#HEADS[@]} ))"
+    fi
+    if [[ -n $verified_main ]] && (( ${#wants[@]} && ! ${#HEADS[@]} )) &&
+       copy_confirmed_main "$verified_main" 2>/dev/null; then
+      wants=()
     fi
     gm_count gmleadgh "${#HEADS[@]}"
     (( ${#wants[@]} + ${#HEADS[@]} == 0 )) || gm_tick gmghfetch
