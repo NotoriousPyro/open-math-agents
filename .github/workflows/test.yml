@@ -67,6 +67,7 @@ jobs:
           python3 -I tests/test_projection_cache.py
           bash tests/test_group_transport.sh
           bash tests/test_group_recovery.sh
+          bash tests/test_group_slot_recovery.sh
           python3 -I tests/test_paced_group_reads.py
           bash tests/test_group_publication.sh
           bash tests/test_group_push_stages.sh
