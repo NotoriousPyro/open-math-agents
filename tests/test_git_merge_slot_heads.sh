@@ -122,4 +122,19 @@ grep -h 'group commit:' "$fixture"/work_*/gm.log | grep -q "group commit: $N mer
   || { grep -h 'group commit' "$fixture"/work_*/gm.log >&2; fail "not one verified group of $N"; }
 ! grep -q 'writer fallback' "$fixture/merger_out.txt" || fail "requests went alone"
 echo "3. same through group_commits.py (builder=group), ok"
+
+# 4. One or two missing pinned heads must not send the entire verified group
+# through the index builder. Only their original requests go to recovery.
+git --git-dir="$fixture/origin.git" update-ref refs/heads/main "$(git -C "$fixture/seed" rev-parse main)"
+EXTRA_ENV="GITHUB_WORKSPACE=$fixture" run tamper
+grep -h 'group commit:' "$fixture"/work_*/gm.log | grep -Eq "group commit: ($((N-2))|$((N-1))) merges in one push.*builder=group" \
+  || fail "unavailable heads discarded the verified group"
+[[ $(git --git-dir="$fixture/origin.git" show main:proofs/base.lean) == base ]] || fail "moved head landed"
+for pr in $(seq 11 $((10 + N))); do
+  on_main proofs/p$pr.lean || fail "missing p$pr after recovery"
+  commit=$(git --git-dir="$fixture/origin.git" log --first-parent -1 --format=%H main -- "proofs/p$pr.lean")
+  [[ $(git --git-dir="$fixture/origin.git" rev-parse "$commit^2") == "$(git -C "$fixture/seed" rev-parse "pr$pr")" ]] \
+    || fail "wrong pinned parent for p$pr"
+done
+echo "4. unavailable heads isolated, good siblings kept in verified group, ok"
 echo "test_git_merge_slot_heads: ok"

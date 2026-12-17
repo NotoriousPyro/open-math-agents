@@ -56,7 +56,7 @@ def verify(commits, requests, main, scratch):
     return True
 
 
-def prepare(main, spool, names, scratch):
+def prepare(main, spool, names, scratch, *, isolate_missing=False):
     rows = [(spool / name).read_bytes().rstrip(b"\n").split(b"\t") for name in names]
     queries = []
     paths = set()
@@ -73,17 +73,31 @@ def prepare(main, spool, names, scratch):
     # request is a definite duplicate on this tip, even if a sibling merges.
     existing = {line.split(b"\t", 1)[1] for line in git("ls-tree", main, "--", *paths).splitlines()}
     duplicates = set()
+    missing = {}
     requests = []
-    for name, row, obj in zip(names, rows, objects, strict=True):
+    for name, row, obj, query in zip(names, rows, objects, queries, strict=True):
+        _, head, path, mode, _, encoded, _ = row
+        if isolate_missing and obj == query + b" missing":
+            missing[name] = head
+            continue
         if not re.fullmatch(rb"[0-9a-f]{40} blob", obj):
             return False
-        _, head, path, mode, _, encoded, _ = row
         if mode == b"new" and path in existing:
             duplicates.add(name)
         else:
             requests.append((head, path, mode, base64.b64decode(encoded, validate=True), obj.split()[0]))
     if not requests:
         return False
+
+    if missing:
+        # A missing path on a present commit can signal a bad request.
+        # Only isolate genuinely unavailable heads. Never substitute a
+        # newer ref or turn a failed read into a rejection.
+        heads = list(missing.values())
+        records = git("--no-lazy-fetch", "cat-file", "--batch-check",
+                      data=b"\n".join(heads) + b"\n").splitlines()
+        if records != [head + b" missing" for head in heads]:
+            return False
 
     # A private ref groups Git's object writes. Reset it before publishing any
     # refs. The caller alone pushes, after verify() accepts the whole chain.
@@ -108,7 +122,9 @@ def prepare(main, spool, names, scratch):
         return False
     accepted = iter(commits)
     for name in names:
-        if name in duplicates:
+        if name in missing:
+            print(f"{name}\tALONE\t-")
+        elif name in duplicates:
             print(f"{name}\tRULE\talready on main")
         else:
             print(f"{name}\tOK\t{next(accepted).decode('ascii')}")
@@ -117,5 +133,10 @@ def prepare(main, spool, names, scratch):
 
 if __name__ == "__main__":
     with tempfile.TemporaryDirectory(dir=os.getcwd()) as directory:
-        ok = prepare(sys.argv[1].encode("ascii"), Path(sys.argv[2]), sys.argv[3:], Path(directory))
+        args = sys.argv[1:]
+        isolate = args[:1] == ["--isolate-missing"]
+        if isolate:
+            args = args[1:]
+        ok = prepare(args[0].encode("ascii"), Path(args[1]), args[2:], Path(directory),
+                     isolate_missing=isolate)
     sys.exit(0 if ok else 1)

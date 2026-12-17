@@ -441,8 +441,18 @@ fi
 # Trusted, expiring rollout for group leaders in work_<slot>. A missing or
 # expired instruction uses the established builder on this very same group.
 try_group_build() {
+  local -a options=()
+  if [[ $1 == --ordinary ]]; then
+    shift
+    # Only the final ordinary builder can return individual ALONE rows.
+    # Keep prefix preparation, receipts and handoffs all-or-nothing.
+    if (( ! handoff_request && ! complete_objects && ! ${#alt_prs[@]} )) &&
+       [[ ${REQS[*]} != *.pool-* ]] && ! group_receipt_mode; then
+      options+=(--isolate-missing)
+    fi
+  fi
   group_builder_enabled "$1" || return 1
-  timeout -k 5 "${2:-30}" python3 -I base/tools/group_commits.py "$MAIN" "${3:-$Q/req}" "${REQS[@]}" > gm_results || return 1
+  timeout -k 5 "${2:-30}" python3 -I base/tools/group_commits.py "${options[@]}" "$MAIN" "${3:-$Q/req}" "${REQS[@]}" > gm_results || return 1
   TIP=$(awk -F '\t' '$2 == "OK" {tip=$3} END {print tip}' gm_results)
   [[ "$TIP" =~ ^[0-9a-f]{40}$ ]]
 }
@@ -1498,7 +1508,7 @@ lead() {
       fi
       TIP=$MAIN; T1=$(date +%s.%N); BUILDER=index
       if (( paced && ! handoff_request && ! complete_objects )) && use_paced_prefix; then BUILDER=group
-      elif try_group_build 4; then BUILDER=group
+      elif try_group_build --ordinary 4; then BUILDER=group
       else TIP=$MAIN; build_group; fi
       if (( complete_objects )); then transfer_note=" pack-retry"; fi
     fi

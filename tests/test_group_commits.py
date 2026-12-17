@@ -329,6 +329,49 @@ exec "$REAL_GIT" "$@"
                 self.assertEqual(server("rev-parse", "refs/heads/main"), parent)
                 self.assertEqual((writer / ".git/config").read_bytes(), config)
 
+    def partial(self, main=None):
+        return subprocess.run([sys.executable, "-I", str(ROOT / "tools/group_commits.py"),
+                               "--isolate-missing", main or self.main, str(self.req), "0", "1", "2", "3"],
+                              capture_output=True, text=True)
+
+    def test_missing_heads_keep_their_own_results(self):
+        for i in (0, 2):
+            request = self.req / str(i)
+            request.write_text(request.read_text().replace(self.heads[i], str(i + 1) * 40))
+        # Strict consumers, including the dedicated publisher, still get no partial result.
+        strict = self.build()
+        self.assertNotEqual(strict.returncode, 0)
+        self.assertEqual(strict.stdout, "")
+        result = self.partial()
+        self.assertEqual(result.returncode, 0, result.stderr)
+        rows = [line.split("\t") for line in result.stdout.splitlines()]
+        self.assertEqual([r[:2] for r in rows], [["0", "ALONE"], ["1", "OK"], ["2", "ALONE"], ["3", "OK"]])
+        before = self.main
+        for i in (1, 3):
+            commit = rows[i][2]
+            self.assertEqual(self.git("show", "-s", "--format=%P", commit), before + " " + self.heads[i])
+            self.assertEqual(self.git("diff", "--name-only", before, commit), self.paths[i])
+            self.assertEqual(self.git("rev-parse", commit + ":" + self.paths[i]),
+                             self.git("rev-parse", self.heads[i] + ":" + self.paths[i]))
+            before = commit
+        self.assertEqual(self.git("rev-parse", "main"), self.main)
+        self.assertEqual(self.git("for-each-ref", "refs/oma"), "")
+
+    def test_unavailable_is_neither_a_duplicate_nor_an_acceptance(self):
+        for i in (1, 2, 3):
+            request = self.req / str(i)
+            request.write_text(request.read_text().replace(self.heads[i], str(i) * 40))
+        result = self.partial(self.heads[3])
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(result.stdout.splitlines()[-1], "3\tALONE\t-")
+        self.assertEqual(self.partial(self.heads[0]).stdout, "")  # no chain left
+        request = self.req / "0"
+        request.write_text(request.read_text().replace(self.heads[0], self.heads[3]))
+        # An available head with the wrong path is not a missing commit.
+        mismatch = self.partial()
+        self.assertNotEqual(mismatch.returncode, 0)
+        self.assertEqual(mismatch.stdout, "")
+
     def test_chain_and_independent_diff(self):
         result = self.build()
         self.assertEqual(result.returncode, 0, result.stderr)
