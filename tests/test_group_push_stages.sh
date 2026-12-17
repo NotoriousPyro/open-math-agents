@@ -9,7 +9,7 @@ export GIT_ALLOW_PROTOCOL=file GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1
 export GIT_AUTHOR_NAME=test GIT_AUTHOR_EMAIL=t@example.test GIT_COMMITTER_NAME=test GIT_COMMITTER_EMAIL=t@example.test
 unset GIT_TRACE2_PERF GIT_TRACE2_PERF_BRIEF GIT_TRACE2_PARENT_SID
 exec 3>&- 4>&-
-source <(sed -n '/^writer_transport_group() (/,/^)/p' "$writer")
+source <(sed -n '/^negotiation_trial_enabled() {/,/^}/p; /^remember_slow_negotiation() {/,/^}/p; /^try_small_push_without_negotiation() {/,/^}/p; /^writer_transport_group() (/,/^)/p' "$writer")
 REQS=(a b c d)
 ordinary_turn=1 complete_objects=0
 writer_transport() { "$@"; }
@@ -88,4 +88,59 @@ fallback 4>held
 ( rm() { return 1; }; fallback )
 for trace in gm-perf.*; do [[ ! -s $trace ]]; done
 [[ $(wc -l < calls) -eq 12 ]]
+# Only a slow, measured success on the current main can qualify a trial.
+(
+  export GITHUB_WORKSPACE=$PWD
+  mkdir -p base/.github
+  ctl=base/.github/merger-negotiation-trial
+  G='git -C base'
+  MAIN=$tip TIP=$tip TRY=1 BUILDER=group pooled_count=0
+  sample='group push stages: requests=4 rc=0 git-ms=32000 refs-ms=100 negotiate-ms=30000 pack-ms=300 status-ms=1600 rounds=1'
+  normal() { if try_small_push_without_negotiation 2>/dev/null; then exit 1; fi; }
+  remember_slow_negotiation "$sample" 2>/dev/null
+  [[ ! -e slow-negotiation ]]
+  echo "use $(( EPOCHSECONDS + 600 ))" > "$ctl"
+  remember_slow_negotiation "${sample/30000/29999}"
+  remember_slow_negotiation "${sample/30000/open}"
+  [[ ! -e slow-negotiation ]]
+  writer_transport() {
+    cat >&3 <<'TRACE'
+d0 | main | region_enter | r1 | 0.100000 | | push | label:transport_push
+d2 | main | region_enter | r1 | 0.200000 | | send_pack | ..label:push_negotiate
+d2 | main | region_leave | r1 | 30.200000 | 30.000000 | send_pack | ..label:push_negotiate
+d0 | main | region_leave | r1 | 32.100000 | 32.000000 | push | label:transport_push
+TRACE
+    return "$1"
+  }
+  if writer_transport_group 1 2>metrics; then exit 1; fi
+  [[ ! -e slow-negotiation ]]
+  writer_transport_group 0 2>metrics
+  [[ -s slow-negotiation ]]
+  git -C base commit -qm trial --allow-empty
+  TIP=$(git -C base rev-parse HEAD)
+  TRY=2 normal
+  BUILDER=filtered normal
+  ordinary_turn=0 normal
+  complete_objects=1 normal
+  pooled_count=1 normal
+  MAIN=$TIP normal
+  ( REQS=(a b c); normal )
+  ( REQS=({1..11}); normal )
+  git -C base config push.negotiate true
+  normal
+  git -C base config --unset push.negotiate
+  echo 'use 1000000000' > "$ctl"
+  normal
+  echo "use $(( EPOCHSECONDS + 600 ))" > "$ctl"
+  try_small_push_without_negotiation
+  normal
+  echo "$MAIN $(( EPOCHSECONDS - 601 ))" > slow-negotiation
+  normal
+  echo "$MAIN $EPOCHSECONDS" > slow-negotiation
+  ( timeout() { return 124; }; normal )
+  [[ ! -e slow-negotiation ]]
+  echo "$MAIN $EPOCHSECONDS" > slow-negotiation
+  ( timeout() { head -c 2097153 /dev/zero; }; normal )
+  [[ ! -e slow-negotiation ]]
+)
 echo 'group push stages passed'

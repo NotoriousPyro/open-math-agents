@@ -1390,6 +1390,47 @@ verify_pooled_additions() {
   REQS=("${eligible[@]}")
 }
 
+# Optional, time-limited trial on the dispatcher checkout. A slow successful
+# negotiation can qualify only its immediate successor on the same runner.
+negotiation_trial_enabled() {
+  local mode until extra
+  [[ ${GITHUB_WORKSPACE:-} == /* ]] &&
+    read -r mode until extra < "$GITHUB_WORKSPACE/base/.github/merger-negotiation-trial" &&
+    [[ $mode == use && $until =~ ^[1-9][0-9]{9}$ && -z $extra ]] &&
+    (( EPOCHSECONDS < until ))
+}
+
+remember_slow_negotiation() {
+  local metrics=$1 tmp
+  [[ $metrics =~ ' negotiate-ms='([1-9][0-9]{4,5})' ' ]] &&
+    (( BASH_REMATCH[1] >= 30000 )) && [[ ${TIP:-} =~ ^[0-9a-f]{40}$ ]] &&
+    negotiation_trial_enabled || return 0
+  tmp=$(mktemp "$GITHUB_WORKSPACE/slow-negotiation.XXXXXXXX") || return 1
+  printf '%s %s\n' "$TIP" "$EPOCHSECONDS" > "$tmp" &&
+    mv -T "$tmp" "$GITHUB_WORKSPACE/slow-negotiation"
+}
+
+try_small_push_without_negotiation() {
+  local prev stamp extra bytes marker="${GITHUB_WORKSPACE:-}/slow-negotiation"
+  [[ $BUILDER == group && $TRY == 1 && -f $marker && ! -L $marker ]] &&
+    (( ordinary_turn && ! complete_objects && ! pooled_count &&
+       ${#REQS[@]} >= 4 && ${#REQS[@]} <= 10 )) &&
+    negotiation_trial_enabled &&
+    read -r prev stamp extra < "$marker" &&
+    [[ $prev == "$MAIN" && $stamp =~ ^[1-9][0-9]{9}$ && -z $extra ]] &&
+    (( stamp <= EPOCHSECONDS && EPOCHSECONDS - stamp <= 600 )) || return 1
+  if $G config --get push.negotiate >/dev/null; then return 1
+  else [[ $? == 1 ]] || return 1; fi
+  # Consume once under the main lock. If the push fails or races, the normal
+  # retry negotiates again. Probe only local objects, including the PR heads
+  # hidden from receive-pack. Cap both elapsed time and the bytes inspected.
+  rm -- "$marker" || return 1
+  bytes=$(printf '%s\n^%s\n' "$TIP" "$MAIN" |
+    GIT_ALLOW_PROTOCOL=file timeout -k 1 3 $G --no-lazy-fetch pack-objects \
+      --revs --thin --delta-base-offset --stdout | head -c 2097153 | wc -c) || return 1
+  (( bytes > 0 && bytes <= 2097152 ))
+}
+
 # The existing push timer includes the last main probe, packing, transfer and
 # recovery. Measure Git's own boundaries without changing negotiation or the
 # pacing clock. Only emit known numeric fields. send-pack may be a nested
@@ -1444,6 +1485,7 @@ writer_transport_group() (
     }' <&4 2>/dev/null) || metrics=""
   if [[ -n $metrics ]]; then
     echo "$metrics" >&2
+    if (( rc == 0 )); then remember_slow_negotiation "$metrics" 2>/dev/null || :; fi
     if [[ -n ${GITHUB_WORKSPACE:-} && -f $GITHUB_WORKSPACE/merger_out.txt && ! -L $GITHUB_WORKSPACE/merger_out.txt ]]; then
       printf '%s %s\n' "$(date -u +%H:%M:%S)" "$metrics" >> "$GITHUB_WORKSPACE/merger_out.txt" || :
     fi
@@ -1601,6 +1643,11 @@ lead() {
         # end-based clock allowed. This is a turn measurement, not PR latency.
         prior_wait=$(writer_gap_remaining "$(date +%s)") || prior_wait=0
         (( prior_wait > 0 )) || prior_wait=0
+        local negotiate=true
+        if try_small_push_without_negotiation 2>/dev/null; then
+          negotiate=false
+          gm_count gmnegotiation skipped
+        fi
         # Serialize delta selection only for complete ordinary chains.
         # Requests can outnumber actual commits when a group partly succeeds.
         # Leave small workers and explicit Git packing settings alone.
@@ -1625,7 +1672,7 @@ lead() {
             fi
           fi
         fi
-        if OUT=$(OMA_ORDINARY_GROUP_TURN=1 writer_transport_group timeout -k 5 "$PUSH_TIMEOUT" env LC_ALL=C "${push_env[@]}" $G "${push_context[@]}" "${pack_opts[@]}" -c push.negotiate=true push -q origin "$TIP:refs/heads/main"); then
+        if OUT=$(OMA_ORDINARY_GROUP_TURN=1 writer_transport_group timeout -k 5 "$PUSH_TIMEOUT" env LC_ALL=C "${push_env[@]}" $G "${push_context[@]}" "${pack_opts[@]}" -c push.negotiate="$negotiate" push -q origin "$TIP:refs/heads/main"); then
           transfer_note+=" ordinary-early=${prior_wait}s"
           push_clean=1
         else
