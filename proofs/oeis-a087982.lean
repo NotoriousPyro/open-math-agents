@@ -127,7 +127,6 @@ theorem permanent_first_two_rows {n : ℕ} (A : Matrix (Fin (n+2)) (Fin (n+2)) �
   simp only [f, twoMinor, skipPair_swap, other_swap, add_mul]
   rfl
 
-
 end Kraeuter
 
 end
@@ -265,7 +264,6 @@ theorem balanced_scalar (q : ℕ) :
     apply sub_nonneg.mp
     rw [factor]
     positivity
-
 
 end Kraeuter
 
@@ -415,7 +413,6 @@ theorem indispensable_columns_lt {ι V : Type*} [Fintype ι] [AddCommGroup V] [M
     exact hi (contains_required B hspan (eq.symm ▸ hmem))
   exact (Set.ncard_lt_ncard strict).trans_eq (card_basis C hC hspanC)
 
-
 open Matrix
 
 section Columns
@@ -500,7 +497,6 @@ theorem exists_rank_preserving_row {n : ℕ} {m : Type*} [Fintype m]
   rw [all] at fewer
   simp at fewer
   omega
-
 
 end Kraeuter
 
@@ -599,7 +595,6 @@ theorem rk_le_row_count {n : ℕ} (A : Matrix (Fin n) (Fin n) ℤ) :
   rw [eq] at h
   exact h.trans Finset.card_image_le
 
-
 theorem rk_le_col_count {n : ℕ} (A : Matrix (Fin n) (Fin n) ℤ) :
     rk A ≤ (univ.image A.col).card := by
   have ht : rk Aᵀ = rk A := (toQ A).rank_transpose
@@ -620,7 +615,6 @@ theorem abs_permanent_le_factorial {n : ℕ} (A : Matrix (Fin n) (Fin n) ℤ) (h
   calc
     _ ≤ _ := Finset.abs_sum_le_sum_abs ..
     _ = _ := by simp [Finset.abs_prod, fun i j => (hs i j).abs_eq, Fintype.card_perm]
-
 
 end Kraeuter
 
@@ -767,7 +761,6 @@ theorem small_support_family {ι : Type*} [DecidableEq ι] (F : Finset (Finset �
   simp at this
   omega
 
-
 end Kraeuter
 
 end
@@ -888,7 +881,6 @@ theorem permanent_marked {n : ℕ} (s : Finset (Cell n)) (hs : Matches s) :
       rw [permanent_erase hp, ih _ matches_erase herase,
         ih _ (matches_cut hs p) ((cut_card hs hp).trans herase), P_step]
 
-
 end Kraeuter
 
 end
@@ -952,7 +944,6 @@ theorem sorted_form {w : ℕ} (A : Matrix (Fin (w+1)) (Fin (w+1)) ℤ) (hs : Sig
     rw [eq]
   · exact (rk_reorder B f _).trans (rk_scale A hr hc)
   · rw [permanent_reorder, abs_permanent_scale A hr hc]
-
 
 end Kraeuter
 
@@ -1041,8 +1032,6 @@ theorem sign_sum {ι : Type*} [Fintype ι] (v : ι → ℤ) (hs : ∀ i, Sign (v
       rw [sum_sub_distrib, ← mul_sum, ← sum_filter]
       simp [negSupport]
 
-
-
 end Kraeuter
 
 end
@@ -1054,11 +1043,9 @@ open scoped BigOperators Matrix
 
 namespace Kraeuter
 
-
 theorem ev1_eq (u : ℕ) :
     (block ![0] ![u]).permanent = ev1 u := by
   rw [Matrix.permanent_unique] <;> rfl
-
 
 theorem ev2_eq (a u v : ℕ) :
     (block ![0, a] ![u, v]).permanent = ev2 a u v := by
@@ -1074,7 +1061,6 @@ theorem ev2_eq (a u v : ℕ) :
   simp only [Fin.sum_univ_succ, Finset.univ_eq_empty, Finset.sum_empty, add_zero]
   change entry a u * _ + (entry a v * _) = _
   rw [d0, ev1_eq, d1, ev1_eq] <;> unfold ev2 <;> ring
-
 
 theorem ev3_eq (a b u v w : ℕ) :
     (block ![0, a, b] ![u, v, w]).permanent = ev3 a b u v w := by
@@ -1094,7 +1080,6 @@ theorem ev3_eq (a b u v w : ℕ) :
   simp only [Fin.sum_univ_succ, Finset.univ_eq_empty, Finset.sum_empty, add_zero]
   change entry b u * _ + (entry b v * _ + (entry b w * _)) = _
   rw [d0, ev2_eq, d1, ev2_eq, d2, ev2_eq] <;> unfold ev3 <;> ring
-
 
 theorem ev4_eq (a b c u v w x : ℕ) :
     (block ![0, a, b, c] ![u, v, w, x]).permanent = ev4 a b c u v w x := by
@@ -1118,7 +1103,6 @@ theorem ev4_eq (a b c u v w x : ℕ) :
   simp only [Fin.sum_univ_succ, Finset.univ_eq_empty, Finset.sum_empty, add_zero]
   change entry c u * _ + (entry c v * _ + (entry c w * _ + (entry c x * _))) = _
   rw [d0, ev3_eq, d1, ev3_eq, d2, ev3_eq, d3, ev3_eq] <;> unfold ev4 <;> ring
-
 
 theorem ev5_eq (a b c d u v w x y : ℕ) :
     (block ![0, a, b, c, d] ![u, v, w, x, y]).permanent = ev5 a b c d u v w x y := by
@@ -1146,7 +1130,6 @@ theorem ev5_eq (a b c d u v w x y : ℕ) :
   simp only [Fin.sum_univ_succ, Finset.univ_eq_empty, Finset.sum_empty, add_zero]
   change entry d u * _ + (entry d v * _ + (entry d w * _ + (entry d x * _ + (entry d y * _)))) = _
   rw [d0, ev4_eq, d1, ev4_eq, d2, ev4_eq, d3, ev4_eq, d4, ev4_eq] <;> unfold ev5 <;> ring
-
 
 theorem ev6_eq (a b c d e u v w x y z : ℕ) :
     (block ![0, a, b, c, d, e] ![u, v, w, x, y, z]).permanent = ev6 a b c d e u v w x y z := by
@@ -1178,7 +1161,6 @@ theorem ev6_eq (a b c d e u v w x y z : ℕ) :
   simp only [Fin.sum_univ_succ, Finset.univ_eq_empty, Finset.sum_empty, add_zero]
   change entry e u * _ + (entry e v * _ + (entry e w * _ + (entry e x * _ + (entry e y * _ + (entry e z * _))))) = _
   rw [d0, ev5_eq, d1, ev5_eq, d2, ev5_eq, d3, ev5_eq, d4, ev5_eq, d5, ev5_eq] <;> unfold ev6 <;> ring
-
 
 end Kraeuter
 
@@ -1298,7 +1280,6 @@ theorem near_normal_form (q : ℕ) (A : Matrix (Fin (q+7)) (Fin (q+7)) ℤ)
   rw [sup]
   split <;> rename_i hmem <;> simpa [hmem] using h
 
-
 end Kraeuter
 
 end
@@ -1376,7 +1357,6 @@ theorem singular_induction (n : ℕ) (hn : 5 ≤ n) (smaller : RankBound n)
   change |A.permanent| ≤ _*x+_*y
   push_cast
   linear_combination (norm := linarith) expansion + bound
-
 
 end Kraeuter
 
@@ -1460,7 +1440,6 @@ theorem diagMarks_mem (m : ℕ) (i j : Fin (m+1)) :
     exact ⟨rfl,by change k.val+1 < m+1; omega⟩
   · rintro ⟨rfl,h⟩
     exact mem_image.mpr ⟨⟨i.val,by omega⟩,mem_univ _,rfl⟩
-
 
 end Kraeuter
 
@@ -1548,73 +1527,9 @@ section
 
 namespace Kraeuter
 
-set_option maxHeartbeats 6000000 in
-theorem check5_0 : check5 0 = true := by decide +kernel
-
-set_option maxHeartbeats 6000000 in
-theorem check5_1 : check5 1 = true := by decide +kernel
-
-set_option maxHeartbeats 6000000 in
-theorem check5_2 : check5 2 = true := by decide +kernel
-
-set_option maxHeartbeats 6000000 in
-theorem check5_3 : check5 3 = true := by decide +kernel
-
-set_option maxHeartbeats 6000000 in
-theorem check5_4 : check5 4 = true := by decide +kernel
-
-set_option maxHeartbeats 6000000 in
-theorem check5_5 : check5 5 = true := by decide +kernel
-
-set_option maxHeartbeats 6000000 in
-theorem check5_6 : check5 6 = true := by decide +kernel
-
-set_option maxHeartbeats 6000000 in
-theorem check5_7 : check5 7 = true := by decide +kernel
-
-set_option maxHeartbeats 6000000 in
-theorem check5_8 : check5 8 = true := by decide +kernel
-
-set_option maxHeartbeats 6000000 in
-theorem check5_9 : check5 9 = true := by decide +kernel
-
-set_option maxHeartbeats 6000000 in
-theorem check5_10 : check5 10 = true := by decide +kernel
-
-set_option maxHeartbeats 6000000 in
-theorem check5_11 : check5 11 = true := by decide +kernel
-
-set_option maxHeartbeats 6000000 in
-theorem check5_12 : check5 12 = true := by decide +kernel
-
-set_option maxHeartbeats 6000000 in
-theorem check5_13 : check5 13 = true := by decide +kernel
-
-set_option maxHeartbeats 6000000 in
-theorem check5_14 : check5 14 = true := by decide +kernel
-
-set_option maxHeartbeats 6000000 in
-theorem check5_15 : check5 15 = true := by decide +kernel
-
+set_option maxHeartbeats 0 in
 theorem all_check5 (a : ℕ) (ha : a < 16) : check5 a = true := by
-  interval_cases a
-  · exact check5_0
-  · exact check5_1
-  · exact check5_2
-  · exact check5_3
-  · exact check5_4
-  · exact check5_5
-  · exact check5_6
-  · exact check5_7
-  · exact check5_8
-  · exact check5_9
-  · exact check5_10
-  · exact check5_11
-  · exact check5_12
-  · exact check5_13
-  · exact check5_14
-  · exact check5_15
-
+  interval_cases a <;> decide +kernel
 
 end Kraeuter
 
@@ -1702,7 +1617,6 @@ theorem raw5_bound (a b c d : ℕ) (h₁ : a ≤ b) (h₂ : b ≤ c) (h₃ : c �
   have rk_le_k : rk A ≤ k := le_min row col
   exact P_antitone _ _ _ (by decide) (Nat.sub_le_sub_right rk_le_k 1) (by omega)
 
-
 theorem small5 : RankBound 5 := by
   intro A hs
   obtain ⟨r,mono,bound,rank,per⟩ := sorted_form (w := 4) A hs
@@ -1711,6 +1625,13 @@ theorem small5 : RankBound 5 := by
   rw [← per, ← rank, eq]
   exact raw5_bound _ _ _ _ (mono (by decide)) (mono (by decide)) (mono (by decide)) (bound 3)
 
+end Kraeuter
+
+end
+
+section
+
+namespace Kraeuter
 
 end Kraeuter
 
@@ -1720,12 +1641,13 @@ section
 
 namespace Kraeuter
 
-set_option maxHeartbeats 6000000 in
-theorem check6_1 : check6 1 = true := by decide +kernel
+end Kraeuter
 
-set_option maxHeartbeats 6000000 in
-theorem check6_2 : check6 2 = true := by decide +kernel
+end
 
+section
+
+namespace Kraeuter
 
 end Kraeuter
 
@@ -1735,16 +1657,6 @@ section
 
 namespace Kraeuter
 
-set_option maxHeartbeats 6000000 in
-theorem check6_3 : check6 3 = true := by decide +kernel
-
-set_option maxHeartbeats 6000000 in
-theorem check6_4 : check6 4 = true := by decide +kernel
-
-set_option maxHeartbeats 6000000 in
-theorem check6_5 : check6 5 = true := by decide +kernel
-
-
 end Kraeuter
 
 end
@@ -1753,120 +1665,9 @@ section
 
 namespace Kraeuter
 
-set_option maxHeartbeats 6000000 in
-theorem check6_6 : check6 6 = true := by decide +kernel
-
-set_option maxHeartbeats 6000000 in
-theorem check6_7 : check6 7 = true := by decide +kernel
-
-set_option maxHeartbeats 6000000 in
-theorem check6_8 : check6 8 = true := by decide +kernel
-
-set_option maxHeartbeats 6000000 in
-theorem check6_9 : check6 9 = true := by decide +kernel
-
-set_option maxHeartbeats 6000000 in
-theorem check6_10 : check6 10 = true := by decide +kernel
-
-
-end Kraeuter
-
-end
-
-section
-
-namespace Kraeuter
-
-set_option maxHeartbeats 6000000 in
-theorem check6_11 : check6 11 = true := by decide +kernel
-
-set_option maxHeartbeats 6000000 in
-theorem check6_12 : check6 12 = true := by decide +kernel
-
-set_option maxHeartbeats 6000000 in
-theorem check6_13 : check6 13 = true := by decide +kernel
-
-set_option maxHeartbeats 6000000 in
-theorem check6_14 : check6 14 = true := by decide +kernel
-
-set_option maxHeartbeats 6000000 in
-theorem check6_15 : check6 15 = true := by decide +kernel
-
-set_option maxHeartbeats 6000000 in
-theorem check6_16 : check6 16 = true := by decide +kernel
-
-set_option maxHeartbeats 6000000 in
-theorem check6_17 : check6 17 = true := by decide +kernel
-
-set_option maxHeartbeats 6000000 in
-theorem check6_18 : check6 18 = true := by decide +kernel
-
-set_option maxHeartbeats 6000000 in
-theorem check6_19 : check6 19 = true := by decide +kernel
-
-set_option maxHeartbeats 6000000 in
-theorem check6_20 : check6 20 = true := by decide +kernel
-
-set_option maxHeartbeats 6000000 in
-theorem check6_21 : check6 21 = true := by decide +kernel
-
-set_option maxHeartbeats 6000000 in
-theorem check6_22 : check6 22 = true := by decide +kernel
-
-set_option maxHeartbeats 6000000 in
-theorem check6_23 : check6 23 = true := by decide +kernel
-
-set_option maxHeartbeats 6000000 in
-theorem check6_24 : check6 24 = true := by decide +kernel
-
-set_option maxHeartbeats 6000000 in
-theorem check6_25 : check6 25 = true := by decide +kernel
-
-set_option maxHeartbeats 6000000 in
-theorem check6_26 : check6 26 = true := by decide +kernel
-
-set_option maxHeartbeats 6000000 in
-theorem check6_27 : check6 27 = true := by decide +kernel
-
-
-end Kraeuter
-
-end
-
-section
-
-namespace Kraeuter
-
+set_option maxHeartbeats 0 in
 theorem all_check6 (a : ℕ) (lo : 0 < a) (ha : a < 28) : check6 a = true := by
-  interval_cases a
-  · exact check6_1
-  · exact check6_2
-  · exact check6_3
-  · exact check6_4
-  · exact check6_5
-  · exact check6_6
-  · exact check6_7
-  · exact check6_8
-  · exact check6_9
-  · exact check6_10
-  · exact check6_11
-  · exact check6_12
-  · exact check6_13
-  · exact check6_14
-  · exact check6_15
-  · exact check6_16
-  · exact check6_17
-  · exact check6_18
-  · exact check6_19
-  · exact check6_20
-  · exact check6_21
-  · exact check6_22
-  · exact check6_23
-  · exact check6_24
-  · exact check6_25
-  · exact check6_26
-  · exact check6_27
-
+  interval_cases a <;> decide +kernel
 
 end Kraeuter
 
@@ -1946,7 +1747,6 @@ theorem small6_full (A : Matrix (Fin 6) (Fin 6) ℤ) (hs : Signed A) (full : rk 
   rw [← per,eq]
   exact raw6_bound _ _ _ _ _ lo (strict (by decide)) (strict (by decide)) (strict (by decide))
     (strict (by decide)) (bound 4) fullB
-
 
 end Kraeuter
 
@@ -2034,7 +1834,6 @@ theorem greatest_permanent (n : ℕ) (hn : 5 ≤ n) :
   have bound := all_rank_bounds _ hn A hs
   rw [rk_of_det_ne A det] at bound
   exact (le_abs_self _).trans bound
-
 
 end Kraeuter
 

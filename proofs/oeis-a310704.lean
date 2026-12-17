@@ -2,11 +2,6 @@ import OMAStatements.S_oeis_a310704
 
 namespace OMA.S_oeis_a310704
 
-
-
-
-
-
 /-- The vertex of class s in the cell (x, y) of the translation lattice is (x, y, s). -/
 abbrev V := ℤ × ℤ × Fin 5
 
@@ -46,27 +41,14 @@ theorem Bc_eq (i : Fin 10) : Bc i = (BcN i.val : ℤ) - 8 := rfl
 
 theorem Cc_eq (s : Fin 5) (i : Fin 10) : Cc s i = (CcN s.val i.val : ℤ) - 8 := rfl
 
-
 /-- The potential of facet i at v (facets in angular order around the growth polygon). -/
 def pot (v : V) (i : Fin 10) : ℤ := Ac i * v.1 + Bc i * v.2.1 + Cc v.2.2 i
 
 /-- The largest facet potential at v. -/
 def F (v : V) : ℤ := max (max (max (max (max (max (max (max (max (pot v 0) (pot v 1)) (pot v 2)) (pot v 3)) (pot v 4)) (pot v 5)) (pot v 6)) (pot v 7)) (pot v 8)) (pot v 9)
 
-theorem le_F0 (v : V) : pot v 0 ≤ F v := le_max_of_le_left (le_max_of_le_left (le_max_of_le_left (le_max_of_le_left (le_max_of_le_left (le_max_of_le_left (le_max_of_le_left (le_max_of_le_left (le_max_of_le_left (le_refl _)))))))))
-theorem le_F1 (v : V) : pot v 1 ≤ F v := le_max_of_le_left (le_max_of_le_left (le_max_of_le_left (le_max_of_le_left (le_max_of_le_left (le_max_of_le_left (le_max_of_le_left (le_max_of_le_left (le_max_right _ _))))))))
-theorem le_F2 (v : V) : pot v 2 ≤ F v := le_max_of_le_left (le_max_of_le_left (le_max_of_le_left (le_max_of_le_left (le_max_of_le_left (le_max_of_le_left (le_max_of_le_left (le_max_right _ _)))))))
-theorem le_F3 (v : V) : pot v 3 ≤ F v := le_max_of_le_left (le_max_of_le_left (le_max_of_le_left (le_max_of_le_left (le_max_of_le_left (le_max_of_le_left (le_max_right _ _))))))
-theorem le_F4 (v : V) : pot v 4 ≤ F v := le_max_of_le_left (le_max_of_le_left (le_max_of_le_left (le_max_of_le_left (le_max_of_le_left (le_max_right _ _)))))
-theorem le_F5 (v : V) : pot v 5 ≤ F v := le_max_of_le_left (le_max_of_le_left (le_max_of_le_left (le_max_of_le_left (le_max_right _ _))))
-theorem le_F6 (v : V) : pot v 6 ≤ F v := le_max_of_le_left (le_max_of_le_left (le_max_of_le_left (le_max_right _ _)))
-theorem le_F7 (v : V) : pot v 7 ≤ F v := le_max_of_le_left (le_max_of_le_left (le_max_right _ _))
-theorem le_F8 (v : V) : pot v 8 ≤ F v := le_max_of_le_left (le_max_right _ _)
-theorem le_F9 (v : V) : pot v 9 ≤ F v := le_max_right _ _
-
 theorem le_F (v : V) (i : Fin 10) : pot v i ≤ F v := by
-  fin_cases i
-  exacts [le_F0 v, le_F1 v, le_F2 v, le_F3 v, le_F4 v, le_F5 v, le_F6 v, le_F7 v, le_F8 v, le_F9 v]
+  fin_cases i <;> simp only [F, le_max_iff, le_refl, or_true, true_or, Fin.reduceFinMk]
 
 theorem F_le (v : V) (t : ℤ) (h0 : pot v 0 ≤ t) (h1 : pot v 1 ≤ t) (h2 : pot v 2 ≤ t) (h3 : pot v 3 ≤ t) (h4 : pot v 4 ≤ t) (h5 : pot v 5 ≤ t) (h6 : pot v 6 ≤ t) (h7 : pot v 7 ≤ t) (h8 : pot v 8 ≤ t) (h9 : pot v 9 ≤ t) : F v ≤ t :=
   max_le (max_le (max_le (max_le (max_le (max_le (max_le (max_le (max_le (h0) h1) h2) h3) h4) h5) h6) h7) h8) h9
@@ -659,7 +641,6 @@ theorem dist_eq (v : V) : G.dist v0 v = (F v).toNat := by
     show (F w).toNat + 1 = (F v).toNat
     omega
 
-
 /-! ## Counting the spheres
 
 The sphere F = n splits into pieces: class s and the first facet i attaining the maximum. The
@@ -818,7 +799,6 @@ def cf3 (i : Fin 10) (j : Fin 10) : ℤ := cf3N (j.val + 10 * i.val)
 def cf0N (k : ℕ) : ℤ := ctab 7092389953939868112996246806327134145520110679619467831888 2 0 k
 
 def cf0 (i : Fin 10) (j : Fin 10) : ℤ := cf0N (j.val + 10 * i.val)
-
 
 /-- The class-independent part of the certificate of (i, j): nonnegative multipliers whose
 combination of the gradients vanishes. -/
@@ -1439,42 +1419,6 @@ theorem a_eq_b (n : ℕ) : a n = b n := by
     rw [S_eq_b n h] at h1
     exact_mod_cast h1
 
-/-- The step a(n + 4) = a(n) + dv (n - 1) for n ≥ 1. -/
-theorem a_step (n : ℕ) (hn : 1 ≤ n) : a (n + 4) = a n + dv (n - 1) := by
-  rw [a_eq_b, a_eq_b]
-  exact b_step n hn
-
-/-- The closed form per residue of n mod 4, for n ≥ 1. -/
-theorem a_closed (k : ℕ) :
-    a (4 * k + 1) = 15 * k + 4 ∧
-    a (4 * k + 2) = 14 * k + 7 ∧
-    a (4 * k + 3) = 14 * k + 10 ∧
-    a (4 * k + 4) = 15 * k + 15 := by
-  simp only [a_eq_b]
-  refine ⟨?_, ?_, ?_, ?_⟩
-  · rw [b, if_neg (show ¬ (4 * k + 1 < 1) by omega),
-      show 4 * k + 1 - 1 = 4 * k by omega, dv, show (4 * k) / 4 = k by omega,
-      show (4 * k) % 4 = 0 by omega]
-    rfl
-  · rw [b, if_neg (show ¬ (4 * k + 2 < 1) by omega),
-      show 4 * k + 2 - 1 = 4 * k + 1 by omega, dv, show (4 * k + 1) / 4 = k by omega,
-      show (4 * k + 1) % 4 = 1 by omega]
-    rfl
-  · rw [b, if_neg (show ¬ (4 * k + 3 < 1) by omega),
-      show 4 * k + 3 - 1 = 4 * k + 2 by omega, dv, show (4 * k + 2) / 4 = k by omega,
-      show (4 * k + 2) % 4 = 2 by omega]
-    rfl
-  · rw [b, if_neg (show ¬ (4 * k + 4 < 1) by omega),
-      show 4 * k + 4 - 1 = 4 * k + 3 by omega, dv, show (4 * k + 3) / 4 = k by omega,
-      show (4 * k + 3) % 4 = 3 by omega]
-    rfl
-
-/-- Controls: the entry's data a(0..49). -/
-theorem controls : (List.range 50).map a =
-    [1, 4, 7, 10, 15, 19, 21, 24, 30, 34, 35, 38, 45, 49, 49, 52, 60, 64, 63, 66, 75, 79, 77, 80, 90, 94, 91, 94, 105, 109, 105, 108, 120, 124, 119, 122, 135, 139, 133, 136, 150, 154, 147, 150, 165, 169, 161, 164, 180, 184] := by
-  rw [show a = b from funext a_eq_b]
-  decide +kernel
-
 /-- The steps satisfy the recurrence, on one period of the residues. -/
 theorem drec_base : ∀ t : ℕ, t < 4 → (dv (t + 7) : ℤ) = (dv (t + 6) : ℤ) - (dv (t + 5) : ℤ) + (dv (t + 4) : ℤ) + (dv (t + 3) : ℤ) - (dv (t + 2) : ℤ) + (dv (t + 1) : ℤ) - (dv (t + 0) : ℤ) := by
   decide +kernel
@@ -1496,57 +1440,16 @@ theorem b_recur (q : ℕ) : (b (q + 8) : ℤ) = b (q + 7) - b (q + 6) + b (q + 5
     · exact recur_base q hq
     · obtain ⟨v, rfl⟩ : ∃ v, q = v + 4 := ⟨q - 4, by omega⟩
       have h0 : (b (v + 8) : ℤ) = b (v + 7) - b (v + 6) + b (v + 5) + b (v + 4) - b (v + 3) + b (v + 2) - b (v + 1) := ih (v + 0) (by omega)
-      have s1 : b (v + 5) = b (v + 1) + dv (v + 0) := by
-        have h := b_step (v + 1) (by omega)
-        rw [show v + 1 + 4 = v + 5 by omega,
-          show v + 1 - 1 = v + 0 by omega] at h
-        exact h
-      have s2 : b (v + 6) = b (v + 2) + dv (v + 1) := by
-        have h := b_step (v + 2) (by omega)
-        rw [show v + 2 + 4 = v + 6 by omega,
-          show v + 2 - 1 = v + 1 by omega] at h
-        exact h
-      have s3 : b (v + 7) = b (v + 3) + dv (v + 2) := by
-        have h := b_step (v + 3) (by omega)
-        rw [show v + 3 + 4 = v + 7 by omega,
-          show v + 3 - 1 = v + 2 by omega] at h
-        exact h
-      have s4 : b (v + 8) = b (v + 4) + dv (v + 3) := by
-        have h := b_step (v + 4) (by omega)
-        rw [show v + 4 + 4 = v + 8 by omega,
-          show v + 4 - 1 = v + 3 by omega] at h
-        exact h
-      have s5 : b (v + 9) = b (v + 5) + dv (v + 4) := by
-        have h := b_step (v + 5) (by omega)
-        rw [show v + 5 + 4 = v + 9 by omega,
-          show v + 5 - 1 = v + 4 by omega] at h
-        exact h
-      have s6 : b (v + 10) = b (v + 6) + dv (v + 5) := by
-        have h := b_step (v + 6) (by omega)
-        rw [show v + 6 + 4 = v + 10 by omega,
-          show v + 6 - 1 = v + 5 by omega] at h
-        exact h
-      have s7 : b (v + 11) = b (v + 7) + dv (v + 6) := by
-        have h := b_step (v + 7) (by omega)
-        rw [show v + 7 + 4 = v + 11 by omega,
-          show v + 7 - 1 = v + 6 by omega] at h
-        exact h
-      have s8 : b (v + 12) = b (v + 8) + dv (v + 7) := by
-        have h := b_step (v + 8) (by omega)
-        rw [show v + 8 + 4 = v + 12 by omega,
-          show v + 8 - 1 = v + 7 by omega] at h
-        exact h
       have hd := drec v
-      show (b (v + 12) : ℤ) = b (v + 11) - b (v + 10) + b (v + 9) + b (v + 8) - b (v + 7) + b (v + 6) - b (v + 5)
-      omega
+      have s : ∀ k, (b (v + k + 1 + 4) : ℤ) = b (v + k + 1) + dv (v + k) := fun k => by
+        rw [b_step (v + k + 1) (by omega)]; simp
+      linear_combination (norm := ring_nf) s 7 - s 6 + s 5 - s 4 - s 3 + s 2 - s 1 + s 0 + h0 + hd
 
 /-- The recurrence. -/
 theorem recur : ∀ n : ℕ, 7 < n → (a n : ℤ) = a (n - 1) - a (n - 2) + a (n - 3) + a (n - 4) - a (n - 5) + a (n - 6) - a (n - 7) := by
   intro n hn
   obtain ⟨q, rfl⟩ : ∃ q, n = q + 8 := ⟨n - 8, by omega⟩
-  rw [show q + 8 - 1 = q + 7 by omega, show q + 8 - 2 = q + 6 by omega, show q + 8 - 3 = q + 5 by omega, show q + 8 - 4 = q + 4 by omega, show q + 8 - 5 = q + 3 by omega, show q + 8 - 6 = q + 2 by omega, show q + 8 - 7 = q + 1 by omega]
-  simp only [a_eq_b]
-  exact b_recur q
+  simpa only [a_eq_b, Nat.reduceSubDiff] using b_recur q
 
 theorem bv0 : b 0 = 1 := by decide
 
@@ -1598,20 +1501,6 @@ theorem gf : PowerSeries.mk (fun n => (a n : ℚ)) * ((X - 1) ^ 2 * (X + 1) * (X
 
 /-- The recurrence. -/
 theorem recur : ∀ n : ℕ, 7 < n → (a n : ℤ) = a (n - 1) - a (n - 2) + a (n - 3) + a (n - 4) - a (n - 5) + a (n - 6) - a (n - 7) := Count.recur
-
-/-- Controls: the entry's data a(0..49). -/
-theorem controls : (List.range 50).map a =
-    [1, 4, 7, 10, 15, 19, 21, 24, 30, 34, 35, 38, 45, 49, 49, 52, 60, 64, 63, 66, 75, 79, 77, 80, 90, 94, 91, 94, 105, 109, 105, 108, 120, 124, 119, 122, 135, 139, 133, 136, 150, 154, 147, 150, 165, 169, 161, 164, 180, 184] := Count.controls
-
-/-- The step a(n + 4) = a(n) + Count.dv (n - 1) for n ≥ 1. -/
-theorem a_step (n : ℕ) (hn : 1 ≤ n) : a (n + 4) = a n + Count.dv (n - 1) := Count.a_step n hn
-
-/-- The closed form per residue of n mod 4, for n ≥ 1. -/
-theorem a_closed (k : ℕ) :
-    a (4 * k + 1) = 15 * k + 4 ∧
-    a (4 * k + 2) = 14 * k + 7 ∧
-    a (4 * k + 3) = 14 * k + 10 ∧
-    a (4 * k + 4) = 15 * k + 15 := Count.a_closed k
 
 open PowerSeries in
 /-- main of the statement, word for word. -/

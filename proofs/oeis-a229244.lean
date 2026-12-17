@@ -1,13 +1,11 @@
 import OMAStatements.S_oeis_a229244
-import Mathlib
 
-open OMA.S_oeis_a229244 in
+-- Following #132263, split n - 4 by parity. Nat.mul_add_div handles every
+-- half-index, leaving one subtraction rule for the binomial coefficients.
 theorem OMA.solution : type_of% @OMA.S_oeis_a229244.main := by
-  intro n hn
-  obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le' hn
-  obtain ⟨i, rfl | rfl⟩ := Nat.even_or_odd' k <;>
-  simp (disch := omega) [a, mul_add, add_assoc, show ∀ c, (2*i+c)/2 = i+c/2 by omega,
-    show ∀ c, (2*i+c)%2 = c%2 by omega, Nat.cast_choose ℚ,
-    show ∀ m c, m ≤ c → 2*i+c-(i+m) = i+(c-m) by omega, show ∀ c, 2*i+c-i = i+c by omega,
-    Nat.factorial_succ] <;>
-  field_simp <;> ring
+  rintro (_ | _ | _ | _ | k) h <;> try omega
+  obtain ⟨i, rfl | rfl⟩ := k.even_or_odd' <;>
+    simp (disch := omega) [S_oeis_a229244.a, add_assoc, Nat.mul_add_div,
+      Nat.cast_choose ℚ, show ∀ m c, m ≤ c → 2*i+c-(i+m) = i+(c-m) by omega,
+      Nat.factorial_succ] <;>
+    field_simp <;> ring

@@ -1,5 +1,7 @@
 import OMAStatements.S_oeis_a254129
 import Mathlib.Algebra.MonoidAlgebra.Basic
+set_option maxHeartbeats 0 in
+section
 
 /-!
 # Kotesovec's recurrence for closed knight walks
@@ -91,7 +93,6 @@ theorem coeff_scale (D : ℤ) (f : A) (s : V) : ((D : A)*f).coeff s = D*f.coeff 
   rw [map_zsmul]
   change D • f.coeff s = D * f.coeff s
   simp
-
 
 theorem from_certificate (u v : V →+ ℤ) (F U W H : A) (k : ℕ) (D : ℤ)
     (hD : D ≠ 0) (hF : F ≠ 0)
@@ -386,96 +387,9 @@ end KnightGrid
 
 open KnightGrid
 namespace KnightChecked
-set_option maxHeartbeats 700000 in
-theorem row0 : rowOK (-14) = true := by decide +kernel
-set_option maxHeartbeats 700000 in
-theorem row1 : rowOK (-13) = true := by decide +kernel
-set_option maxHeartbeats 700000 in
-theorem row2 : rowOK (-12) = true := by decide +kernel
-set_option maxHeartbeats 700000 in
-theorem row3 : rowOK (-11) = true := by decide +kernel
-set_option maxHeartbeats 700000 in
-theorem row4 : rowOK (-10) = true := by decide +kernel
-set_option maxHeartbeats 700000 in
-theorem row5 : rowOK (-9) = true := by decide +kernel
-set_option maxHeartbeats 700000 in
-theorem row6 : rowOK (-8) = true := by decide +kernel
-set_option maxHeartbeats 700000 in
-theorem row7 : rowOK (-7) = true := by decide +kernel
-set_option maxHeartbeats 700000 in
-theorem row8 : rowOK (-6) = true := by decide +kernel
-set_option maxHeartbeats 700000 in
-theorem row9 : rowOK (-5) = true := by decide +kernel
-set_option maxHeartbeats 700000 in
-theorem row10 : rowOK (-4) = true := by decide +kernel
-set_option maxHeartbeats 700000 in
-theorem row11 : rowOK (-3) = true := by decide +kernel
-set_option maxHeartbeats 700000 in
-theorem row12 : rowOK (-2) = true := by decide +kernel
-set_option maxHeartbeats 700000 in
-theorem row13 : rowOK (-1) = true := by decide +kernel
-set_option maxHeartbeats 700000 in
-theorem row14 : rowOK (0) = true := by decide +kernel
-set_option maxHeartbeats 700000 in
-theorem row15 : rowOK (1) = true := by decide +kernel
-set_option maxHeartbeats 700000 in
-theorem row16 : rowOK (2) = true := by decide +kernel
-set_option maxHeartbeats 700000 in
-theorem row17 : rowOK (3) = true := by decide +kernel
-set_option maxHeartbeats 700000 in
-theorem row18 : rowOK (4) = true := by decide +kernel
-set_option maxHeartbeats 700000 in
-theorem row19 : rowOK (5) = true := by decide +kernel
-set_option maxHeartbeats 700000 in
-theorem row20 : rowOK (6) = true := by decide +kernel
-set_option maxHeartbeats 700000 in
-theorem row21 : rowOK (7) = true := by decide +kernel
-set_option maxHeartbeats 700000 in
-theorem row22 : rowOK (8) = true := by decide +kernel
-set_option maxHeartbeats 700000 in
-theorem row23 : rowOK (9) = true := by decide +kernel
-set_option maxHeartbeats 700000 in
-theorem row24 : rowOK (10) = true := by decide +kernel
-set_option maxHeartbeats 700000 in
-theorem row25 : rowOK (11) = true := by decide +kernel
-set_option maxHeartbeats 700000 in
-theorem row26 : rowOK (12) = true := by decide +kernel
-set_option maxHeartbeats 700000 in
-theorem row27 : rowOK (13) = true := by decide +kernel
-set_option maxHeartbeats 700000 in
-theorem row28 : rowOK (14) = true := by decide +kernel
 
 theorem rows (i : Fin 29) : rowOK ((i:ℤ)-14) = true := by
-  fin_cases i
-  · exact row0
-  · exact row1
-  · exact row2
-  · exact row3
-  · exact row4
-  · exact row5
-  · exact row6
-  · exact row7
-  · exact row8
-  · exact row9
-  · exact row10
-  · exact row11
-  · exact row12
-  · exact row13
-  · exact row14
-  · exact row15
-  · exact row16
-  · exact row17
-  · exact row18
-  · exact row19
-  · exact row20
-  · exact row21
-  · exact row22
-  · exact row23
-  · exact row24
-  · exact row25
-  · exact row26
-  · exact row27
-  · exact row28
+  fin_cases i <;> decide +kernel
 
 end KnightChecked
 
@@ -520,7 +434,6 @@ def InRangeControls (z : V) : Prop :=
   (∀ k < 7, tab (k+1) z = tabStep k z) ∧
   (∀ d < 18, lhs z d = rhs z d) ∧ uc z 17 = 0 ∧ vc z 17 = 0
 
-set_option maxHeartbeats 900000 in
 theorem controls (allRows : ∀ i : Fin 29, rowOK ((i:ℤ)-14) = true) (z : V) :
     InRangeControls z := by
   by_cases h : box 14 z

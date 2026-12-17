@@ -5,6 +5,10 @@ import Mathlib.Data.Int.Interval
 import Mathlib.Data.List.Nodup
 import Mathlib.Tactic.IntervalCases
 import Mathlib.Tactic.Ring
+set_option maxHeartbeats 600000 in
+section
+set_option maxRecDepth 50000 in
+section
 
 /-!
 An anchored spanning path on an n-by-n board extends to side n+8. First
@@ -16,10 +20,8 @@ file are lists of squares checked by the kernel.
 -/
 
 /-!
-Credit: @wtho704. This is the complete proof linked by statement PR #22118,
 ported from commit 958e6d75f0a526cad5a8ee6adb624e25a352dd73 without mathematical changes.
 Source: https://github.com/wtho704/open-math-agents/blob/958e6d75f0a526cad5a8ee6adb624e25a352dd73/proofs/oeis-a307554.lean
-Port and current-checker validation: @rodolfoquint.
 -/
 
 open OMA.S_oeis_a307554 Finset
@@ -306,8 +308,6 @@ private instance (w h : ℕ) (u v : Square) (k : ℕ) (s : List ℕ) :
 private theorem readPath {w h k : ℕ} {u v : Square} (s : List ℕ) (ok : Certified w h u v k s) :
     Route (box 0 w 0 h) u v k := ⟨s.map unpack, ok⟩
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 600000 in
 private theorem seedA8 : stripA 8 := by
   apply readPath
     [34, 101, 49, 5, 0, 67, 23, 18, 85, 80, 36, 97, 17, 69, 113, 33, 38, 99, 32, 84, 4, 65,
@@ -315,8 +315,6 @@ private theorem seedA8 : stripA 8 := by
     55, 50, 102, 22, 66, 118, 51, 103, 98, 54, 2, 7, 87, 82, 21, 16, 68, 112, 117, 37]
   decide
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 600000 in
 private theorem seedB8 : stripB 8 := by
   apply readPath
     [34, 86, 19, 71, 66, 22, 83, 39, 119, 52, 113, 118, 38, 99, 32, 37, 98, 54, 115, 48, 100,
@@ -326,8 +324,6 @@ private theorem seedB8 : stripB 8 := by
 
 private theorem seedS8 : anchored 8 := ⟨(2, 2), seedA8⟩
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 600000 in
 private theorem seedA9 : stripA 9 := by
   apply readPath
     [34, 39, 119, 114, 70, 18, 85, 5, 72, 20, 81, 1, 53, 48, 115, 120, 40, 84, 4, 71, 66, 22,
@@ -338,8 +334,6 @@ private theorem seedA9 : stripA 9 := by
 
 private theorem seedB9 : stripB 9 := seedA9
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 600000 in
 private theorem seedS9 : anchored 9 := by
   refine ⟨(2, 2), ?_⟩
   apply readPath
@@ -349,8 +343,6 @@ private theorem seedS9 : anchored 9 := by
     86, 19, 24, 68, 120, 115, 54, 98, 103, 23, 18, 85, 33, 113, 118, 38]
   decide
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 600000 in
 private theorem seedA10 : stripA 10 := by
   apply readPath
     [34, 114, 119, 67, 0, 5, 72, 20, 64, 116, 49, 54, 98, 37, 89, 9, 70, 18, 23, 103, 36, 97,
@@ -359,8 +351,6 @@ private theorem seedA10 : stripA 10 := by
     100, 48, 53, 1, 81, 86, 25, 105, 38, 99, 55, 3, 8, 88, 83, 39]
   decide
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 600000 in
 private theorem seedB10 : stripB 10 := by
   apply readPath
     [34, 114, 119, 39, 100, 105, 25, 86, 19, 71, 66, 118, 113, 33, 38, 82, 2, 7, 87, 20, 72,
@@ -369,8 +359,6 @@ private theorem seedB10 : stripB 10 := by
     9, 89, 22, 17, 97, 102, 35, 96, 16, 83, 88, 21, 101, 40, 84]
   decide
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 600000 in
 private theorem seedS10 : anchored 10 := by
   refine ⟨(2, 2), ?_⟩
   apply readPath
@@ -381,8 +369,6 @@ private theorem seedS10 : anchored 10 := by
     101, 145, 65, 21, 16, 96, 35, 40, 120, 68, 129, 49, 5, 85, 152, 100, 39]
   decide
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 600000 in
 private theorem seedA11 : stripA 11 := by
   apply readPath
     [34, 114, 53, 58, 119, 39, 106, 26, 87, 82, 2, 54, 121, 41, 36, 97, 102, 50, 117, 122,
@@ -394,8 +380,6 @@ private theorem seedA11 : stripA 11 := by
 
 private theorem seedB11 : stripB 11 := seedA11
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 600000 in
 private theorem seedS11 : anchored 11 := by
   refine ⟨(2, 2), ?_⟩
   apply readPath
@@ -407,8 +391,6 @@ private theorem seedS11 : anchored 11 := by
     117, 161, 81, 1, 6, 86, 25, 20, 64, 3, 83, 135, 74, 22, 17, 97, 102, 35, 115, 120, 40]
   decide
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 600000 in
 private theorem seedA12 : stripA 12 := by
   apply readPath
     [34, 114, 70, 65, 4, 9, 53, 58, 119, 75, 8, 69, 64, 116, 72, 11, 91, 24, 19, 99, 38, 105,
@@ -418,8 +400,6 @@ private theorem seedA12 : stripA 12 := by
     83, 39, 106, 26, 87, 82, 2, 54, 121, 41]
   decide
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 600000 in
 private theorem seedB12 : stripB 12 := by
   apply readPath
     [34, 114, 53, 105, 25, 69, 74, 118, 57, 101, 96, 16, 83, 22, 89, 9, 4, 84, 17, 97, 36,
@@ -429,8 +409,6 @@ private theorem seedB12 : stripB 12 := by
     67, 0, 80, 85, 18, 23, 75, 70, 122, 42, 86]
   decide
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 600000 in
 private theorem seedS12 : anchored 12 := by
   refine ⟨(2, 2), ?_⟩
   apply readPath
@@ -444,8 +422,6 @@ private theorem seedS12 : anchored 12 := by
     187, 182, 121, 41]
   decide
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 600000 in
 private theorem seedA13 : stripA 13 := by
   apply readPath
     [34, 114, 53, 105, 25, 92, 40, 107, 27, 88, 36, 97, 17, 22, 83, 16, 96, 52, 57, 124, 44,
@@ -457,8 +433,6 @@ private theorem seedA13 : stripA 13 := by
 
 private theorem seedB13 : stripB 13 := seedA13
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 600000 in
 private theorem seedS13 : anchored 13 := by
   refine ⟨(2, 2), ?_⟩
   apply readPath
@@ -473,8 +447,6 @@ private theorem seedS13 : anchored 13 := by
     192, 131, 51, 56, 117, 184, 140, 60, 104, 37, 42]
   decide
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 600000 in
 private theorem seedA14 : stripA 14 := by
   apply readPath
     [34, 114, 119, 75, 23, 18, 85, 41, 36, 80, 19, 99, 32, 112, 51, 103, 98, 37, 42, 109, 29,
@@ -485,8 +457,6 @@ private theorem seedA14 : stripA 14 := by
     35, 115, 71, 123, 43]
   decide
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 600000 in
 private theorem seedB14 : stripB 14 := by
   apply readPath
     [34, 114, 70, 75, 23, 18, 85, 80, 19, 24, 76, 9, 61, 122, 117, 73, 68, 112, 51, 56, 123,
@@ -497,8 +467,6 @@ private theorem seedB14 : stripB 14 := by
     84, 17, 22, 83, 88]
   decide
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 600000 in
 private theorem seedS14 : anchored 14 := by
   refine ⟨(2, 2), ?_⟩
   apply readPath
@@ -515,8 +483,6 @@ private theorem seedS14 : anchored 14 := by
     43]
   decide
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 600000 in
 private theorem seedA15 : stripA 15 := by
   apply readPath
     [34, 39, 91, 11, 78, 26, 106, 101, 40, 45, 89, 28, 23, 18, 98, 54, 2, 82, 38, 90, 85, 33,
@@ -529,8 +495,6 @@ private theorem seedA15 : stripA 15 := by
 
 private theorem seedB15 : stripB 15 := seedA15
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 600000 in
 private theorem seedS15 : anchored 15 := by
   refine ⟨(2, 2), ?_⟩
   apply readPath
@@ -548,56 +512,42 @@ private theorem seedS15 : anchored 15 := by
     153, 109, 29, 24, 76, 9, 61, 122, 189, 137, 204, 124, 44]
   decide
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 600000 in
 private theorem seedL1 : ∃ u v, Route (box 0 1 0 1) u v (smallVertices 1) := by
   refine ⟨(0, 0), (0, 0), ?_⟩
   apply readPath
     [0]
   decide
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 600000 in
 private theorem seedL2 : ∃ u v, Route (box 0 2 0 2) u v (smallVertices 2) := by
   refine ⟨(0, 1), (0, 1), ?_⟩
   apply readPath
     [16]
   decide
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 600000 in
 private theorem seedL3 : ∃ u v, Route (box 0 3 0 3) u v (smallVertices 3) := by
   refine ⟨(0, 1), (0, 1), ?_⟩
   apply readPath
     [16]
   decide
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 600000 in
 private theorem seedL4 : ∃ u v, Route (box 0 4 0 4) u v (smallVertices 4) := by
   refine ⟨(0, 1), (0, 1), ?_⟩
   apply readPath
     [16]
   decide
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 600000 in
 private theorem seedL5 : ∃ u v, Route (box 0 5 0 5) u v (smallVertices 5) := by
   refine ⟨(0, 1), (1, 0), ?_⟩
   apply readPath
     [16, 68, 1]
   decide
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 600000 in
 private theorem seedL6 : ∃ u v, Route (box 0 6 0 6) u v (smallVertices 6) := by
   refine ⟨(4, 1), (5, 3), ?_⟩
   apply readPath
     [20, 64, 3, 83, 16, 68, 1, 81, 37, 32, 84, 17, 69, 2, 82, 21, 65, 4, 48, 53]
   decide
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 600000 in
 private theorem seedL7 : ∃ u v, Route (box 0 7 0 7) u v (smallVertices 7) := by
   refine ⟨(2, 3), (3, 1), ?_⟩
   apply readPath
@@ -652,32 +602,18 @@ private def label6 (p : Square) : ℕ :=
 
 private def label7 (p : Square) : ℕ := if p = (3,3) then 1 else 0
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 600000 in
 private theorem bound1 : ComponentBound 1 (smallVertices 1) (index 1) := by decide
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 600000 in
 private theorem bound2 : ComponentBound 2 (smallVertices 2) (index 2) := by decide
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 600000 in
 private theorem bound3 : ComponentBound 3 (smallVertices 3) (index 3) := by decide
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 600000 in
 private theorem bound4 : ComponentBound 4 (smallVertices 4) (index 4) := by decide
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 600000 in
 private theorem bound5 : ComponentBound 5 (smallVertices 5) label5 := by decide
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 600000 in
 private theorem bound6 : ComponentBound 6 (smallVertices 6) label6 := by decide
 
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 600000 in
 private theorem bound7 : ComponentBound 7 (smallVertices 7) label7 := by decide
 
 private theorem smallBounds : SmallBounds := by

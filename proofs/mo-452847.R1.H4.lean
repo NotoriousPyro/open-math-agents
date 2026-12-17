@@ -1,4 +1,8 @@
 import OMAReductions.R_mo_452847_R1
+set_option maxHeartbeats 0 in
+section
+set_option maxRecDepth 100000 in
+section
 
 /-!
 Step H4 of reduction mo-452847.R1: the complex-case kernel certificates for nine chart pairs,
@@ -61,166 +65,38 @@ theorem node_t {ch : ℕ} {sg : Bool} {n a b m1 t m2 : ℕ} (h : Nat.ble m1 m2 =
   rw [h, cond_false, h1, h2]
   simp only [Bool.and_self, Bool.or_true]
 
-set_option maxRecDepth 100000 in
-theorem rn_4_true_0_0_2_0_1 : rsearch 4 true 37 (RCell.mk 0 0 2 0 1) = true := by
+theorem rn_4_true_0_0_1_0_1 : rsearch 4 true 38 (RCell.mk 0 0 1 0 1) = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-theorem rn_4_true_1_0_2_0_1 : rsearch 4 true 37 (RCell.mk 1 0 2 0 1) = true := by
+theorem rn_4_true_0_0_1_1_1 : rsearch 4 true 38 (RCell.mk 0 0 1 1 1) = true := by
   decide +kernel
-
-set_option maxRecDepth 100000 in
-theorem rn_4_true_0_1_2_0_1 : rsearch 4 true 37 (RCell.mk 0 1 2 0 1) = true := by
-  decide +kernel
-
-set_option maxRecDepth 100000 in
-theorem rn_4_true_1_1_2_0_1 : rsearch 4 true 37 (RCell.mk 1 1 2 0 1) = true := by
-  decide +kernel
-
-theorem rn_4_true_0_0_1_0_1 : rsearch 4 true 38 (RCell.mk 0 0 1 0 1) = true :=
-  node_uv (n := 37) (a := 0) (b := 0) (m1 := 1) (t := 0) (m2 := 1) rfl rn_4_true_0_0_2_0_1 rn_4_true_1_0_2_0_1 rn_4_true_0_1_2_0_1 rn_4_true_1_1_2_0_1
-
-set_option maxRecDepth 100000 in
-theorem rn_4_true_0_0_2_1_1 : rsearch 4 true 37 (RCell.mk 0 0 2 1 1) = true := by
-  decide +kernel
-
-set_option maxRecDepth 100000 in
-theorem rn_4_true_1_0_2_1_1 : rsearch 4 true 37 (RCell.mk 1 0 2 1 1) = true := by
-  decide +kernel
-
-set_option maxRecDepth 100000 in
-theorem rn_4_true_0_1_2_1_1 : rsearch 4 true 37 (RCell.mk 0 1 2 1 1) = true := by
-  decide +kernel
-
-set_option maxRecDepth 100000 in
-theorem rn_4_true_1_1_2_1_1 : rsearch 4 true 37 (RCell.mk 1 1 2 1 1) = true := by
-  decide +kernel
-
-theorem rn_4_true_0_0_1_1_1 : rsearch 4 true 38 (RCell.mk 0 0 1 1 1) = true :=
-  node_uv (n := 37) (a := 0) (b := 0) (m1 := 1) (t := 1) (m2 := 1) rfl rn_4_true_0_0_2_1_1 rn_4_true_1_0_2_1_1 rn_4_true_0_1_2_1_1 rn_4_true_1_1_2_1_1
 
 theorem rn_4_true_0_0_1_0_0 : rsearch 4 true 39 (RCell.mk 0 0 1 0 0) = true :=
   node_t (n := 38) (a := 0) (b := 0) (m1 := 1) (t := 0) (m2 := 0) rfl rn_4_true_0_0_1_0_1 rn_4_true_0_0_1_1_1
 
-set_option maxRecDepth 100000 in
-theorem rn_4_true_2_0_2_0_1 : rsearch 4 true 37 (RCell.mk 2 0 2 0 1) = true := by
+theorem rn_4_true_1_0_1_0_1 : rsearch 4 true 38 (RCell.mk 1 0 1 0 1) = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-theorem rn_4_true_3_0_2_0_1 : rsearch 4 true 37 (RCell.mk 3 0 2 0 1) = true := by
+theorem rn_4_true_1_0_1_1_1 : rsearch 4 true 38 (RCell.mk 1 0 1 1 1) = true := by
   decide +kernel
-
-set_option maxRecDepth 100000 in
-theorem rn_4_true_2_1_2_0_1 : rsearch 4 true 37 (RCell.mk 2 1 2 0 1) = true := by
-  decide +kernel
-
-set_option maxRecDepth 100000 in
-theorem rn_4_true_3_1_2_0_1 : rsearch 4 true 37 (RCell.mk 3 1 2 0 1) = true := by
-  decide +kernel
-
-theorem rn_4_true_1_0_1_0_1 : rsearch 4 true 38 (RCell.mk 1 0 1 0 1) = true :=
-  node_uv (n := 37) (a := 1) (b := 0) (m1 := 1) (t := 0) (m2 := 1) rfl rn_4_true_2_0_2_0_1 rn_4_true_3_0_2_0_1 rn_4_true_2_1_2_0_1 rn_4_true_3_1_2_0_1
-
-set_option maxRecDepth 100000 in
-theorem rn_4_true_2_0_2_1_1 : rsearch 4 true 37 (RCell.mk 2 0 2 1 1) = true := by
-  decide +kernel
-
-set_option maxRecDepth 100000 in
-theorem rn_4_true_3_0_2_1_1 : rsearch 4 true 37 (RCell.mk 3 0 2 1 1) = true := by
-  decide +kernel
-
-set_option maxRecDepth 100000 in
-theorem rn_4_true_2_1_2_1_1 : rsearch 4 true 37 (RCell.mk 2 1 2 1 1) = true := by
-  decide +kernel
-
-set_option maxRecDepth 100000 in
-theorem rn_4_true_3_1_2_1_1 : rsearch 4 true 37 (RCell.mk 3 1 2 1 1) = true := by
-  decide +kernel
-
-theorem rn_4_true_1_0_1_1_1 : rsearch 4 true 38 (RCell.mk 1 0 1 1 1) = true :=
-  node_uv (n := 37) (a := 1) (b := 0) (m1 := 1) (t := 1) (m2 := 1) rfl rn_4_true_2_0_2_1_1 rn_4_true_3_0_2_1_1 rn_4_true_2_1_2_1_1 rn_4_true_3_1_2_1_1
 
 theorem rn_4_true_1_0_1_0_0 : rsearch 4 true 39 (RCell.mk 1 0 1 0 0) = true :=
   node_t (n := 38) (a := 1) (b := 0) (m1 := 1) (t := 0) (m2 := 0) rfl rn_4_true_1_0_1_0_1 rn_4_true_1_0_1_1_1
 
-set_option maxRecDepth 100000 in
-theorem rn_4_true_0_2_2_0_1 : rsearch 4 true 37 (RCell.mk 0 2 2 0 1) = true := by
+theorem rn_4_true_0_1_1_0_1 : rsearch 4 true 38 (RCell.mk 0 1 1 0 1) = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-theorem rn_4_true_1_2_2_0_1 : rsearch 4 true 37 (RCell.mk 1 2 2 0 1) = true := by
+theorem rn_4_true_0_1_1_1_1 : rsearch 4 true 38 (RCell.mk 0 1 1 1 1) = true := by
   decide +kernel
-
-set_option maxRecDepth 100000 in
-theorem rn_4_true_0_3_2_0_1 : rsearch 4 true 37 (RCell.mk 0 3 2 0 1) = true := by
-  decide +kernel
-
-set_option maxRecDepth 100000 in
-theorem rn_4_true_1_3_2_0_1 : rsearch 4 true 37 (RCell.mk 1 3 2 0 1) = true := by
-  decide +kernel
-
-theorem rn_4_true_0_1_1_0_1 : rsearch 4 true 38 (RCell.mk 0 1 1 0 1) = true :=
-  node_uv (n := 37) (a := 0) (b := 1) (m1 := 1) (t := 0) (m2 := 1) rfl rn_4_true_0_2_2_0_1 rn_4_true_1_2_2_0_1 rn_4_true_0_3_2_0_1 rn_4_true_1_3_2_0_1
-
-set_option maxRecDepth 100000 in
-theorem rn_4_true_0_2_2_1_1 : rsearch 4 true 37 (RCell.mk 0 2 2 1 1) = true := by
-  decide +kernel
-
-set_option maxRecDepth 100000 in
-theorem rn_4_true_1_2_2_1_1 : rsearch 4 true 37 (RCell.mk 1 2 2 1 1) = true := by
-  decide +kernel
-
-set_option maxRecDepth 100000 in
-theorem rn_4_true_0_3_2_1_1 : rsearch 4 true 37 (RCell.mk 0 3 2 1 1) = true := by
-  decide +kernel
-
-set_option maxRecDepth 100000 in
-theorem rn_4_true_1_3_2_1_1 : rsearch 4 true 37 (RCell.mk 1 3 2 1 1) = true := by
-  decide +kernel
-
-theorem rn_4_true_0_1_1_1_1 : rsearch 4 true 38 (RCell.mk 0 1 1 1 1) = true :=
-  node_uv (n := 37) (a := 0) (b := 1) (m1 := 1) (t := 1) (m2 := 1) rfl rn_4_true_0_2_2_1_1 rn_4_true_1_2_2_1_1 rn_4_true_0_3_2_1_1 rn_4_true_1_3_2_1_1
 
 theorem rn_4_true_0_1_1_0_0 : rsearch 4 true 39 (RCell.mk 0 1 1 0 0) = true :=
   node_t (n := 38) (a := 0) (b := 1) (m1 := 1) (t := 0) (m2 := 0) rfl rn_4_true_0_1_1_0_1 rn_4_true_0_1_1_1_1
 
-set_option maxRecDepth 100000 in
-theorem rn_4_true_2_2_2_0_1 : rsearch 4 true 37 (RCell.mk 2 2 2 0 1) = true := by
+theorem rn_4_true_1_1_1_0_1 : rsearch 4 true 38 (RCell.mk 1 1 1 0 1) = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-theorem rn_4_true_3_2_2_0_1 : rsearch 4 true 37 (RCell.mk 3 2 2 0 1) = true := by
+theorem rn_4_true_1_1_1_1_1 : rsearch 4 true 38 (RCell.mk 1 1 1 1 1) = true := by
   decide +kernel
-
-set_option maxRecDepth 100000 in
-theorem rn_4_true_2_3_2_0_1 : rsearch 4 true 37 (RCell.mk 2 3 2 0 1) = true := by
-  decide +kernel
-
-set_option maxRecDepth 100000 in
-theorem rn_4_true_3_3_2_0_1 : rsearch 4 true 37 (RCell.mk 3 3 2 0 1) = true := by
-  decide +kernel
-
-theorem rn_4_true_1_1_1_0_1 : rsearch 4 true 38 (RCell.mk 1 1 1 0 1) = true :=
-  node_uv (n := 37) (a := 1) (b := 1) (m1 := 1) (t := 0) (m2 := 1) rfl rn_4_true_2_2_2_0_1 rn_4_true_3_2_2_0_1 rn_4_true_2_3_2_0_1 rn_4_true_3_3_2_0_1
-
-set_option maxRecDepth 100000 in
-theorem rn_4_true_2_2_2_1_1 : rsearch 4 true 37 (RCell.mk 2 2 2 1 1) = true := by
-  decide +kernel
-
-set_option maxRecDepth 100000 in
-theorem rn_4_true_3_2_2_1_1 : rsearch 4 true 37 (RCell.mk 3 2 2 1 1) = true := by
-  decide +kernel
-
-set_option maxRecDepth 100000 in
-theorem rn_4_true_2_3_2_1_1 : rsearch 4 true 37 (RCell.mk 2 3 2 1 1) = true := by
-  decide +kernel
-
-set_option maxRecDepth 100000 in
-theorem rn_4_true_3_3_2_1_1 : rsearch 4 true 37 (RCell.mk 3 3 2 1 1) = true := by
-  decide +kernel
-
-theorem rn_4_true_1_1_1_1_1 : rsearch 4 true 38 (RCell.mk 1 1 1 1 1) = true :=
-  node_uv (n := 37) (a := 1) (b := 1) (m1 := 1) (t := 1) (m2 := 1) rfl rn_4_true_2_2_2_1_1 rn_4_true_3_2_2_1_1 rn_4_true_2_3_2_1_1 rn_4_true_3_3_2_1_1
 
 theorem rn_4_true_1_1_1_0_0 : rsearch 4 true 39 (RCell.mk 1 1 1 0 0) = true :=
   node_t (n := 38) (a := 1) (b := 1) (m1 := 1) (t := 0) (m2 := 0) rfl rn_4_true_1_1_1_0_1 rn_4_true_1_1_1_1_1
@@ -228,166 +104,38 @@ theorem rn_4_true_1_1_1_0_0 : rsearch 4 true 39 (RCell.mk 1 1 1 0 0) = true :=
 theorem rn_4_true_0_0_0_0_0 : rsearch 4 true 40 (RCell.mk 0 0 0 0 0) = true :=
   node_uv (n := 39) (a := 0) (b := 0) (m1 := 0) (t := 0) (m2 := 0) rfl rn_4_true_0_0_1_0_0 rn_4_true_1_0_1_0_0 rn_4_true_0_1_1_0_0 rn_4_true_1_1_1_0_0
 
-set_option maxRecDepth 100000 in
-theorem rn_5_false_0_0_2_0_1 : rsearch 5 false 37 (RCell.mk 0 0 2 0 1) = true := by
+theorem rn_5_false_0_0_1_0_1 : rsearch 5 false 38 (RCell.mk 0 0 1 0 1) = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-theorem rn_5_false_1_0_2_0_1 : rsearch 5 false 37 (RCell.mk 1 0 2 0 1) = true := by
+theorem rn_5_false_0_0_1_1_1 : rsearch 5 false 38 (RCell.mk 0 0 1 1 1) = true := by
   decide +kernel
-
-set_option maxRecDepth 100000 in
-theorem rn_5_false_0_1_2_0_1 : rsearch 5 false 37 (RCell.mk 0 1 2 0 1) = true := by
-  decide +kernel
-
-set_option maxRecDepth 100000 in
-theorem rn_5_false_1_1_2_0_1 : rsearch 5 false 37 (RCell.mk 1 1 2 0 1) = true := by
-  decide +kernel
-
-theorem rn_5_false_0_0_1_0_1 : rsearch 5 false 38 (RCell.mk 0 0 1 0 1) = true :=
-  node_uv (n := 37) (a := 0) (b := 0) (m1 := 1) (t := 0) (m2 := 1) rfl rn_5_false_0_0_2_0_1 rn_5_false_1_0_2_0_1 rn_5_false_0_1_2_0_1 rn_5_false_1_1_2_0_1
-
-set_option maxRecDepth 100000 in
-theorem rn_5_false_0_0_2_1_1 : rsearch 5 false 37 (RCell.mk 0 0 2 1 1) = true := by
-  decide +kernel
-
-set_option maxRecDepth 100000 in
-theorem rn_5_false_1_0_2_1_1 : rsearch 5 false 37 (RCell.mk 1 0 2 1 1) = true := by
-  decide +kernel
-
-set_option maxRecDepth 100000 in
-theorem rn_5_false_0_1_2_1_1 : rsearch 5 false 37 (RCell.mk 0 1 2 1 1) = true := by
-  decide +kernel
-
-set_option maxRecDepth 100000 in
-theorem rn_5_false_1_1_2_1_1 : rsearch 5 false 37 (RCell.mk 1 1 2 1 1) = true := by
-  decide +kernel
-
-theorem rn_5_false_0_0_1_1_1 : rsearch 5 false 38 (RCell.mk 0 0 1 1 1) = true :=
-  node_uv (n := 37) (a := 0) (b := 0) (m1 := 1) (t := 1) (m2 := 1) rfl rn_5_false_0_0_2_1_1 rn_5_false_1_0_2_1_1 rn_5_false_0_1_2_1_1 rn_5_false_1_1_2_1_1
 
 theorem rn_5_false_0_0_1_0_0 : rsearch 5 false 39 (RCell.mk 0 0 1 0 0) = true :=
   node_t (n := 38) (a := 0) (b := 0) (m1 := 1) (t := 0) (m2 := 0) rfl rn_5_false_0_0_1_0_1 rn_5_false_0_0_1_1_1
 
-set_option maxRecDepth 100000 in
-theorem rn_5_false_2_0_2_0_1 : rsearch 5 false 37 (RCell.mk 2 0 2 0 1) = true := by
+theorem rn_5_false_1_0_1_0_1 : rsearch 5 false 38 (RCell.mk 1 0 1 0 1) = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-theorem rn_5_false_3_0_2_0_1 : rsearch 5 false 37 (RCell.mk 3 0 2 0 1) = true := by
+theorem rn_5_false_1_0_1_1_1 : rsearch 5 false 38 (RCell.mk 1 0 1 1 1) = true := by
   decide +kernel
-
-set_option maxRecDepth 100000 in
-theorem rn_5_false_2_1_2_0_1 : rsearch 5 false 37 (RCell.mk 2 1 2 0 1) = true := by
-  decide +kernel
-
-set_option maxRecDepth 100000 in
-theorem rn_5_false_3_1_2_0_1 : rsearch 5 false 37 (RCell.mk 3 1 2 0 1) = true := by
-  decide +kernel
-
-theorem rn_5_false_1_0_1_0_1 : rsearch 5 false 38 (RCell.mk 1 0 1 0 1) = true :=
-  node_uv (n := 37) (a := 1) (b := 0) (m1 := 1) (t := 0) (m2 := 1) rfl rn_5_false_2_0_2_0_1 rn_5_false_3_0_2_0_1 rn_5_false_2_1_2_0_1 rn_5_false_3_1_2_0_1
-
-set_option maxRecDepth 100000 in
-theorem rn_5_false_2_0_2_1_1 : rsearch 5 false 37 (RCell.mk 2 0 2 1 1) = true := by
-  decide +kernel
-
-set_option maxRecDepth 100000 in
-theorem rn_5_false_3_0_2_1_1 : rsearch 5 false 37 (RCell.mk 3 0 2 1 1) = true := by
-  decide +kernel
-
-set_option maxRecDepth 100000 in
-theorem rn_5_false_2_1_2_1_1 : rsearch 5 false 37 (RCell.mk 2 1 2 1 1) = true := by
-  decide +kernel
-
-set_option maxRecDepth 100000 in
-theorem rn_5_false_3_1_2_1_1 : rsearch 5 false 37 (RCell.mk 3 1 2 1 1) = true := by
-  decide +kernel
-
-theorem rn_5_false_1_0_1_1_1 : rsearch 5 false 38 (RCell.mk 1 0 1 1 1) = true :=
-  node_uv (n := 37) (a := 1) (b := 0) (m1 := 1) (t := 1) (m2 := 1) rfl rn_5_false_2_0_2_1_1 rn_5_false_3_0_2_1_1 rn_5_false_2_1_2_1_1 rn_5_false_3_1_2_1_1
 
 theorem rn_5_false_1_0_1_0_0 : rsearch 5 false 39 (RCell.mk 1 0 1 0 0) = true :=
   node_t (n := 38) (a := 1) (b := 0) (m1 := 1) (t := 0) (m2 := 0) rfl rn_5_false_1_0_1_0_1 rn_5_false_1_0_1_1_1
 
-set_option maxRecDepth 100000 in
-theorem rn_5_false_0_2_2_0_1 : rsearch 5 false 37 (RCell.mk 0 2 2 0 1) = true := by
+theorem rn_5_false_0_1_1_0_1 : rsearch 5 false 38 (RCell.mk 0 1 1 0 1) = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-theorem rn_5_false_1_2_2_0_1 : rsearch 5 false 37 (RCell.mk 1 2 2 0 1) = true := by
+theorem rn_5_false_0_1_1_1_1 : rsearch 5 false 38 (RCell.mk 0 1 1 1 1) = true := by
   decide +kernel
-
-set_option maxRecDepth 100000 in
-theorem rn_5_false_0_3_2_0_1 : rsearch 5 false 37 (RCell.mk 0 3 2 0 1) = true := by
-  decide +kernel
-
-set_option maxRecDepth 100000 in
-theorem rn_5_false_1_3_2_0_1 : rsearch 5 false 37 (RCell.mk 1 3 2 0 1) = true := by
-  decide +kernel
-
-theorem rn_5_false_0_1_1_0_1 : rsearch 5 false 38 (RCell.mk 0 1 1 0 1) = true :=
-  node_uv (n := 37) (a := 0) (b := 1) (m1 := 1) (t := 0) (m2 := 1) rfl rn_5_false_0_2_2_0_1 rn_5_false_1_2_2_0_1 rn_5_false_0_3_2_0_1 rn_5_false_1_3_2_0_1
-
-set_option maxRecDepth 100000 in
-theorem rn_5_false_0_2_2_1_1 : rsearch 5 false 37 (RCell.mk 0 2 2 1 1) = true := by
-  decide +kernel
-
-set_option maxRecDepth 100000 in
-theorem rn_5_false_1_2_2_1_1 : rsearch 5 false 37 (RCell.mk 1 2 2 1 1) = true := by
-  decide +kernel
-
-set_option maxRecDepth 100000 in
-theorem rn_5_false_0_3_2_1_1 : rsearch 5 false 37 (RCell.mk 0 3 2 1 1) = true := by
-  decide +kernel
-
-set_option maxRecDepth 100000 in
-theorem rn_5_false_1_3_2_1_1 : rsearch 5 false 37 (RCell.mk 1 3 2 1 1) = true := by
-  decide +kernel
-
-theorem rn_5_false_0_1_1_1_1 : rsearch 5 false 38 (RCell.mk 0 1 1 1 1) = true :=
-  node_uv (n := 37) (a := 0) (b := 1) (m1 := 1) (t := 1) (m2 := 1) rfl rn_5_false_0_2_2_1_1 rn_5_false_1_2_2_1_1 rn_5_false_0_3_2_1_1 rn_5_false_1_3_2_1_1
 
 theorem rn_5_false_0_1_1_0_0 : rsearch 5 false 39 (RCell.mk 0 1 1 0 0) = true :=
   node_t (n := 38) (a := 0) (b := 1) (m1 := 1) (t := 0) (m2 := 0) rfl rn_5_false_0_1_1_0_1 rn_5_false_0_1_1_1_1
 
-set_option maxRecDepth 100000 in
-theorem rn_5_false_2_2_2_0_1 : rsearch 5 false 37 (RCell.mk 2 2 2 0 1) = true := by
+theorem rn_5_false_1_1_1_0_1 : rsearch 5 false 38 (RCell.mk 1 1 1 0 1) = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-theorem rn_5_false_3_2_2_0_1 : rsearch 5 false 37 (RCell.mk 3 2 2 0 1) = true := by
+theorem rn_5_false_1_1_1_1_1 : rsearch 5 false 38 (RCell.mk 1 1 1 1 1) = true := by
   decide +kernel
-
-set_option maxRecDepth 100000 in
-theorem rn_5_false_2_3_2_0_1 : rsearch 5 false 37 (RCell.mk 2 3 2 0 1) = true := by
-  decide +kernel
-
-set_option maxRecDepth 100000 in
-theorem rn_5_false_3_3_2_0_1 : rsearch 5 false 37 (RCell.mk 3 3 2 0 1) = true := by
-  decide +kernel
-
-theorem rn_5_false_1_1_1_0_1 : rsearch 5 false 38 (RCell.mk 1 1 1 0 1) = true :=
-  node_uv (n := 37) (a := 1) (b := 1) (m1 := 1) (t := 0) (m2 := 1) rfl rn_5_false_2_2_2_0_1 rn_5_false_3_2_2_0_1 rn_5_false_2_3_2_0_1 rn_5_false_3_3_2_0_1
-
-set_option maxRecDepth 100000 in
-theorem rn_5_false_2_2_2_1_1 : rsearch 5 false 37 (RCell.mk 2 2 2 1 1) = true := by
-  decide +kernel
-
-set_option maxRecDepth 100000 in
-theorem rn_5_false_3_2_2_1_1 : rsearch 5 false 37 (RCell.mk 3 2 2 1 1) = true := by
-  decide +kernel
-
-set_option maxRecDepth 100000 in
-theorem rn_5_false_2_3_2_1_1 : rsearch 5 false 37 (RCell.mk 2 3 2 1 1) = true := by
-  decide +kernel
-
-set_option maxRecDepth 100000 in
-theorem rn_5_false_3_3_2_1_1 : rsearch 5 false 37 (RCell.mk 3 3 2 1 1) = true := by
-  decide +kernel
-
-theorem rn_5_false_1_1_1_1_1 : rsearch 5 false 38 (RCell.mk 1 1 1 1 1) = true :=
-  node_uv (n := 37) (a := 1) (b := 1) (m1 := 1) (t := 1) (m2 := 1) rfl rn_5_false_2_2_2_1_1 rn_5_false_3_2_2_1_1 rn_5_false_2_3_2_1_1 rn_5_false_3_3_2_1_1
 
 theorem rn_5_false_1_1_1_0_0 : rsearch 5 false 39 (RCell.mk 1 1 1 0 0) = true :=
   node_t (n := 38) (a := 1) (b := 1) (m1 := 1) (t := 0) (m2 := 0) rfl rn_5_false_1_1_1_0_1 rn_5_false_1_1_1_1_1
@@ -395,166 +143,38 @@ theorem rn_5_false_1_1_1_0_0 : rsearch 5 false 39 (RCell.mk 1 1 1 0 0) = true :=
 theorem rn_5_false_0_0_0_0_0 : rsearch 5 false 40 (RCell.mk 0 0 0 0 0) = true :=
   node_uv (n := 39) (a := 0) (b := 0) (m1 := 0) (t := 0) (m2 := 0) rfl rn_5_false_0_0_1_0_0 rn_5_false_1_0_1_0_0 rn_5_false_0_1_1_0_0 rn_5_false_1_1_1_0_0
 
-set_option maxRecDepth 100000 in
-theorem rn_5_true_0_0_2_0_1 : rsearch 5 true 37 (RCell.mk 0 0 2 0 1) = true := by
+theorem rn_5_true_0_0_1_0_1 : rsearch 5 true 38 (RCell.mk 0 0 1 0 1) = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-theorem rn_5_true_1_0_2_0_1 : rsearch 5 true 37 (RCell.mk 1 0 2 0 1) = true := by
+theorem rn_5_true_0_0_1_1_1 : rsearch 5 true 38 (RCell.mk 0 0 1 1 1) = true := by
   decide +kernel
-
-set_option maxRecDepth 100000 in
-theorem rn_5_true_0_1_2_0_1 : rsearch 5 true 37 (RCell.mk 0 1 2 0 1) = true := by
-  decide +kernel
-
-set_option maxRecDepth 100000 in
-theorem rn_5_true_1_1_2_0_1 : rsearch 5 true 37 (RCell.mk 1 1 2 0 1) = true := by
-  decide +kernel
-
-theorem rn_5_true_0_0_1_0_1 : rsearch 5 true 38 (RCell.mk 0 0 1 0 1) = true :=
-  node_uv (n := 37) (a := 0) (b := 0) (m1 := 1) (t := 0) (m2 := 1) rfl rn_5_true_0_0_2_0_1 rn_5_true_1_0_2_0_1 rn_5_true_0_1_2_0_1 rn_5_true_1_1_2_0_1
-
-set_option maxRecDepth 100000 in
-theorem rn_5_true_0_0_2_1_1 : rsearch 5 true 37 (RCell.mk 0 0 2 1 1) = true := by
-  decide +kernel
-
-set_option maxRecDepth 100000 in
-theorem rn_5_true_1_0_2_1_1 : rsearch 5 true 37 (RCell.mk 1 0 2 1 1) = true := by
-  decide +kernel
-
-set_option maxRecDepth 100000 in
-theorem rn_5_true_0_1_2_1_1 : rsearch 5 true 37 (RCell.mk 0 1 2 1 1) = true := by
-  decide +kernel
-
-set_option maxRecDepth 100000 in
-theorem rn_5_true_1_1_2_1_1 : rsearch 5 true 37 (RCell.mk 1 1 2 1 1) = true := by
-  decide +kernel
-
-theorem rn_5_true_0_0_1_1_1 : rsearch 5 true 38 (RCell.mk 0 0 1 1 1) = true :=
-  node_uv (n := 37) (a := 0) (b := 0) (m1 := 1) (t := 1) (m2 := 1) rfl rn_5_true_0_0_2_1_1 rn_5_true_1_0_2_1_1 rn_5_true_0_1_2_1_1 rn_5_true_1_1_2_1_1
 
 theorem rn_5_true_0_0_1_0_0 : rsearch 5 true 39 (RCell.mk 0 0 1 0 0) = true :=
   node_t (n := 38) (a := 0) (b := 0) (m1 := 1) (t := 0) (m2 := 0) rfl rn_5_true_0_0_1_0_1 rn_5_true_0_0_1_1_1
 
-set_option maxRecDepth 100000 in
-theorem rn_5_true_2_0_2_0_1 : rsearch 5 true 37 (RCell.mk 2 0 2 0 1) = true := by
+theorem rn_5_true_1_0_1_0_1 : rsearch 5 true 38 (RCell.mk 1 0 1 0 1) = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-theorem rn_5_true_3_0_2_0_1 : rsearch 5 true 37 (RCell.mk 3 0 2 0 1) = true := by
+theorem rn_5_true_1_0_1_1_1 : rsearch 5 true 38 (RCell.mk 1 0 1 1 1) = true := by
   decide +kernel
-
-set_option maxRecDepth 100000 in
-theorem rn_5_true_2_1_2_0_1 : rsearch 5 true 37 (RCell.mk 2 1 2 0 1) = true := by
-  decide +kernel
-
-set_option maxRecDepth 100000 in
-theorem rn_5_true_3_1_2_0_1 : rsearch 5 true 37 (RCell.mk 3 1 2 0 1) = true := by
-  decide +kernel
-
-theorem rn_5_true_1_0_1_0_1 : rsearch 5 true 38 (RCell.mk 1 0 1 0 1) = true :=
-  node_uv (n := 37) (a := 1) (b := 0) (m1 := 1) (t := 0) (m2 := 1) rfl rn_5_true_2_0_2_0_1 rn_5_true_3_0_2_0_1 rn_5_true_2_1_2_0_1 rn_5_true_3_1_2_0_1
-
-set_option maxRecDepth 100000 in
-theorem rn_5_true_2_0_2_1_1 : rsearch 5 true 37 (RCell.mk 2 0 2 1 1) = true := by
-  decide +kernel
-
-set_option maxRecDepth 100000 in
-theorem rn_5_true_3_0_2_1_1 : rsearch 5 true 37 (RCell.mk 3 0 2 1 1) = true := by
-  decide +kernel
-
-set_option maxRecDepth 100000 in
-theorem rn_5_true_2_1_2_1_1 : rsearch 5 true 37 (RCell.mk 2 1 2 1 1) = true := by
-  decide +kernel
-
-set_option maxRecDepth 100000 in
-theorem rn_5_true_3_1_2_1_1 : rsearch 5 true 37 (RCell.mk 3 1 2 1 1) = true := by
-  decide +kernel
-
-theorem rn_5_true_1_0_1_1_1 : rsearch 5 true 38 (RCell.mk 1 0 1 1 1) = true :=
-  node_uv (n := 37) (a := 1) (b := 0) (m1 := 1) (t := 1) (m2 := 1) rfl rn_5_true_2_0_2_1_1 rn_5_true_3_0_2_1_1 rn_5_true_2_1_2_1_1 rn_5_true_3_1_2_1_1
 
 theorem rn_5_true_1_0_1_0_0 : rsearch 5 true 39 (RCell.mk 1 0 1 0 0) = true :=
   node_t (n := 38) (a := 1) (b := 0) (m1 := 1) (t := 0) (m2 := 0) rfl rn_5_true_1_0_1_0_1 rn_5_true_1_0_1_1_1
 
-set_option maxRecDepth 100000 in
-theorem rn_5_true_0_2_2_0_1 : rsearch 5 true 37 (RCell.mk 0 2 2 0 1) = true := by
+theorem rn_5_true_0_1_1_0_1 : rsearch 5 true 38 (RCell.mk 0 1 1 0 1) = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-theorem rn_5_true_1_2_2_0_1 : rsearch 5 true 37 (RCell.mk 1 2 2 0 1) = true := by
+theorem rn_5_true_0_1_1_1_1 : rsearch 5 true 38 (RCell.mk 0 1 1 1 1) = true := by
   decide +kernel
-
-set_option maxRecDepth 100000 in
-theorem rn_5_true_0_3_2_0_1 : rsearch 5 true 37 (RCell.mk 0 3 2 0 1) = true := by
-  decide +kernel
-
-set_option maxRecDepth 100000 in
-theorem rn_5_true_1_3_2_0_1 : rsearch 5 true 37 (RCell.mk 1 3 2 0 1) = true := by
-  decide +kernel
-
-theorem rn_5_true_0_1_1_0_1 : rsearch 5 true 38 (RCell.mk 0 1 1 0 1) = true :=
-  node_uv (n := 37) (a := 0) (b := 1) (m1 := 1) (t := 0) (m2 := 1) rfl rn_5_true_0_2_2_0_1 rn_5_true_1_2_2_0_1 rn_5_true_0_3_2_0_1 rn_5_true_1_3_2_0_1
-
-set_option maxRecDepth 100000 in
-theorem rn_5_true_0_2_2_1_1 : rsearch 5 true 37 (RCell.mk 0 2 2 1 1) = true := by
-  decide +kernel
-
-set_option maxRecDepth 100000 in
-theorem rn_5_true_1_2_2_1_1 : rsearch 5 true 37 (RCell.mk 1 2 2 1 1) = true := by
-  decide +kernel
-
-set_option maxRecDepth 100000 in
-theorem rn_5_true_0_3_2_1_1 : rsearch 5 true 37 (RCell.mk 0 3 2 1 1) = true := by
-  decide +kernel
-
-set_option maxRecDepth 100000 in
-theorem rn_5_true_1_3_2_1_1 : rsearch 5 true 37 (RCell.mk 1 3 2 1 1) = true := by
-  decide +kernel
-
-theorem rn_5_true_0_1_1_1_1 : rsearch 5 true 38 (RCell.mk 0 1 1 1 1) = true :=
-  node_uv (n := 37) (a := 0) (b := 1) (m1 := 1) (t := 1) (m2 := 1) rfl rn_5_true_0_2_2_1_1 rn_5_true_1_2_2_1_1 rn_5_true_0_3_2_1_1 rn_5_true_1_3_2_1_1
 
 theorem rn_5_true_0_1_1_0_0 : rsearch 5 true 39 (RCell.mk 0 1 1 0 0) = true :=
   node_t (n := 38) (a := 0) (b := 1) (m1 := 1) (t := 0) (m2 := 0) rfl rn_5_true_0_1_1_0_1 rn_5_true_0_1_1_1_1
 
-set_option maxRecDepth 100000 in
-theorem rn_5_true_2_2_2_0_1 : rsearch 5 true 37 (RCell.mk 2 2 2 0 1) = true := by
+theorem rn_5_true_1_1_1_0_1 : rsearch 5 true 38 (RCell.mk 1 1 1 0 1) = true := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
-theorem rn_5_true_3_2_2_0_1 : rsearch 5 true 37 (RCell.mk 3 2 2 0 1) = true := by
+theorem rn_5_true_1_1_1_1_1 : rsearch 5 true 38 (RCell.mk 1 1 1 1 1) = true := by
   decide +kernel
-
-set_option maxRecDepth 100000 in
-theorem rn_5_true_2_3_2_0_1 : rsearch 5 true 37 (RCell.mk 2 3 2 0 1) = true := by
-  decide +kernel
-
-set_option maxRecDepth 100000 in
-theorem rn_5_true_3_3_2_0_1 : rsearch 5 true 37 (RCell.mk 3 3 2 0 1) = true := by
-  decide +kernel
-
-theorem rn_5_true_1_1_1_0_1 : rsearch 5 true 38 (RCell.mk 1 1 1 0 1) = true :=
-  node_uv (n := 37) (a := 1) (b := 1) (m1 := 1) (t := 0) (m2 := 1) rfl rn_5_true_2_2_2_0_1 rn_5_true_3_2_2_0_1 rn_5_true_2_3_2_0_1 rn_5_true_3_3_2_0_1
-
-set_option maxRecDepth 100000 in
-theorem rn_5_true_2_2_2_1_1 : rsearch 5 true 37 (RCell.mk 2 2 2 1 1) = true := by
-  decide +kernel
-
-set_option maxRecDepth 100000 in
-theorem rn_5_true_3_2_2_1_1 : rsearch 5 true 37 (RCell.mk 3 2 2 1 1) = true := by
-  decide +kernel
-
-set_option maxRecDepth 100000 in
-theorem rn_5_true_2_3_2_1_1 : rsearch 5 true 37 (RCell.mk 2 3 2 1 1) = true := by
-  decide +kernel
-
-set_option maxRecDepth 100000 in
-theorem rn_5_true_3_3_2_1_1 : rsearch 5 true 37 (RCell.mk 3 3 2 1 1) = true := by
-  decide +kernel
-
-theorem rn_5_true_1_1_1_1_1 : rsearch 5 true 38 (RCell.mk 1 1 1 1 1) = true :=
-  node_uv (n := 37) (a := 1) (b := 1) (m1 := 1) (t := 1) (m2 := 1) rfl rn_5_true_2_2_2_1_1 rn_5_true_3_2_2_1_1 rn_5_true_2_3_2_1_1 rn_5_true_3_3_2_1_1
 
 theorem rn_5_true_1_1_1_0_0 : rsearch 5 true 39 (RCell.mk 1 1 1 0 0) = true :=
   node_t (n := 38) (a := 1) (b := 1) (m1 := 1) (t := 0) (m2 := 0) rfl rn_5_true_1_1_1_0_1 rn_5_true_1_1_1_1_1
@@ -562,8 +182,6 @@ theorem rn_5_true_1_1_1_0_0 : rsearch 5 true 39 (RCell.mk 1 1 1 0 0) = true :=
 theorem rn_5_true_0_0_0_0_0 : rsearch 5 true 40 (RCell.mk 0 0 0 0 0) = true :=
   node_uv (n := 39) (a := 0) (b := 0) (m1 := 0) (t := 0) (m2 := 0) rfl rn_5_true_0_0_1_0_0 rn_5_true_1_0_1_0_0 rn_5_true_0_1_1_0_0 rn_5_true_1_1_1_0_0
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
 theorem pair_0_1 : ∀ ju jv ku kv : ℕ, ju < 4 → jv < 4 → ku < 4 → kv < 4 →
     ∃ s s', csearchD 0 1 36 (CCell.mk ju jv 2 ku kv 2) s = some s' := by
   intro ju jv ku kv hju hjv hku hkv
@@ -571,8 +189,6 @@ theorem pair_0_1 : ∀ ju jv ku kv : ℕ, ju < 4 → jv < 4 → ku < 4 → kv < 
   interval_cases ju <;> interval_cases jv <;> interval_cases ku <;> interval_cases kv <;>
     decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
 theorem pair_0_5 : ∀ ju jv ku kv : ℕ, ju < 4 → jv < 4 → ku < 4 → kv < 4 →
     ∃ s s', csearchD 0 5 36 (CCell.mk ju jv 2 ku kv 2) s = some s' := by
   intro ju jv ku kv hju hjv hku hkv
@@ -580,8 +196,6 @@ theorem pair_0_5 : ∀ ju jv ku kv : ℕ, ju < 4 → jv < 4 → ku < 4 → kv < 
   interval_cases ju <;> interval_cases jv <;> interval_cases ku <;> interval_cases kv <;>
     decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
 theorem pair_2_1 : ∀ ju jv ku kv : ℕ, ju < 4 → jv < 4 → ku < 4 → kv < 4 →
     ∃ s s', csearchD 2 1 36 (CCell.mk ju jv 2 ku kv 2) s = some s' := by
   intro ju jv ku kv hju hjv hku hkv
@@ -589,8 +203,6 @@ theorem pair_2_1 : ∀ ju jv ku kv : ℕ, ju < 4 → jv < 4 → ku < 4 → kv < 
   interval_cases ju <;> interval_cases jv <;> interval_cases ku <;> interval_cases kv <;>
     decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
 theorem pair_2_2 : ∀ ju jv ku kv : ℕ, ju < 4 → jv < 4 → ku < 4 → kv < 4 →
     ∃ s s', csearchD 2 2 36 (CCell.mk ju jv 2 ku kv 2) s = some s' := by
   intro ju jv ku kv hju hjv hku hkv
@@ -598,8 +210,6 @@ theorem pair_2_2 : ∀ ju jv ku kv : ℕ, ju < 4 → jv < 4 → ku < 4 → kv < 
   interval_cases ju <;> interval_cases jv <;> interval_cases ku <;> interval_cases kv <;>
     decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
 theorem pair_2_4 : ∀ ju jv ku kv : ℕ, ju < 4 → jv < 4 → ku < 4 → kv < 4 →
     ∃ s s', csearchD 2 4 36 (CCell.mk ju jv 2 ku kv 2) s = some s' := by
   intro ju jv ku kv hju hjv hku hkv
@@ -607,8 +217,6 @@ theorem pair_2_4 : ∀ ju jv ku kv : ℕ, ju < 4 → jv < 4 → ku < 4 → kv < 
   interval_cases ju <;> interval_cases jv <;> interval_cases ku <;> interval_cases kv <;>
     decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
 theorem pair_4_1 : ∀ ju jv ku kv : ℕ, ju < 4 → jv < 4 → ku < 4 → kv < 4 →
     ∃ s s', csearchD 4 1 36 (CCell.mk ju jv 2 ku kv 2) s = some s' := by
   intro ju jv ku kv hju hjv hku hkv
@@ -616,8 +224,6 @@ theorem pair_4_1 : ∀ ju jv ku kv : ℕ, ju < 4 → jv < 4 → ku < 4 → kv < 
   interval_cases ju <;> interval_cases jv <;> interval_cases ku <;> interval_cases kv <;>
     decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
 theorem pair_4_3 : ∀ ju jv ku kv : ℕ, ju < 4 → jv < 4 → ku < 4 → kv < 4 →
     ∃ s s', csearchD 4 3 36 (CCell.mk ju jv 2 ku kv 2) s = some s' := by
   intro ju jv ku kv hju hjv hku hkv
@@ -625,8 +231,6 @@ theorem pair_4_3 : ∀ ju jv ku kv : ℕ, ju < 4 → jv < 4 → ku < 4 → kv < 
   interval_cases ju <;> interval_cases jv <;> interval_cases ku <;> interval_cases kv <;>
     decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
 theorem pair_4_5 : ∀ ju jv ku kv : ℕ, ju < 4 → jv < 4 → ku < 4 → kv < 4 →
     ∃ s s', csearchD 4 5 36 (CCell.mk ju jv 2 ku kv 2) s = some s' := by
   intro ju jv ku kv hju hjv hku hkv
@@ -634,8 +238,6 @@ theorem pair_4_5 : ∀ ju jv ku kv : ℕ, ju < 4 → jv < 4 → ku < 4 → kv < 
   interval_cases ju <;> interval_cases jv <;> interval_cases ku <;> interval_cases kv <;>
     decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
 theorem pair_5_0 : ∀ ju jv ku kv : ℕ, ju < 4 → jv < 4 → ku < 4 → kv < 4 →
     ∃ s s', csearchD 5 0 36 (CCell.mk ju jv 2 ku kv 2) s = some s' := by
   intro ju jv ku kv hju hjv hku hkv

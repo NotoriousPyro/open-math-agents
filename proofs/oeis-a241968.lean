@@ -1,5 +1,9 @@
 import OMAStatements.S_oeis_a241968
 import Mathlib
+set_option maxHeartbeats 320000000 in
+section
+set_option maxRecDepth 24000 in
+section
 
 open Finset
 
@@ -44,7 +48,6 @@ theorem subset_iff {w : ℕ} (s t : BitVec w) :
     have he := h i
     simp only [member, BitVec.getLsbD_and] at *
     cases hs : s.getLsbD i.val <;> simp_all
-
 
 def ideal {w : ℕ} (E : V w → V w → Prop) (s : BitVec w) : Prop :=
   ∀ u v : V w, E u v → member s v = true → member s u = true
@@ -180,7 +183,6 @@ noncomputable def histEquiv (k : ℕ) (s : BitVec w) (hs : ideal E s) :
       have hri := (r i).isLt
       cases hs : member s i <;> simp [trunc, raised, hti, hs] <;> omega
 
-
 private def initial (s : BitVec w) (i : V w) : Fin 2 := if member s i then 0 else 1
 
 private theorem initial_zero (s : BitVec w) (i : V w) :
@@ -253,12 +255,12 @@ private theorem hist_step [DecidableRel E] (k : ℕ) (s : BitVec w) (hs : ideal 
   let good := {t : BitVec w // subset t s ∧ ideal E t}
   rw [Fintype.card_congr (histEquiv E z k s hs), Fintype.card_sigma]
   rw [← List.sum_toFinset _ (ideals_nodup E)]
-  rw [← Finset.sum_filter]
+  rw [← sum_filter]
   let u := ((ideals E).toFinset.filter (fun t => subset t s))
   have hu : ∀ t, t ∈ u ↔ subset t s ∧ ideal E t := by
     intro t
     simp [u, mem_ideals, and_comm]
-  exact (Finset.sum_subtype u hu (fun t => Fintype.card (Hist E z k t))).symm
+  exact (sum_subtype u hu (fun t => Fintype.card (Hist E z k t))).symm
 
 private theorem tables_sound [DecidableRel E] (k : ℕ) :
     tables (ideals E) z k = (ideals E).map (fun s => (s,Fintype.card (Hist E z k s))) := by
@@ -300,8 +302,6 @@ theorem total_sound [DecidableRel E] (k : ℕ) :
     intro u v _ _
     simp [member, u.isLt]
 
-
-
 noncomputable instance labelFintype (k : ℕ) :
     Fintype ({r : V w → Fin (k+1) // r z = 0 ∧ ∀ i j, E i j → r i ≤ r j}) := by
   classical
@@ -334,7 +334,6 @@ theorem total_labels [DecidableRel E] (k : ℕ) : total E z k =
     Fintype.card ({r : V w → Fin (k+1) // r z = 0 ∧ ∀ i j, E i j → r i ≤ r j}) := by
   rw [total_sound E z k, Fintype.card_congr (fullEquiv E z k)]
 
-
 def edgeList (E : V w → V w → Prop) [DecidableRel E] : List (V w × V w) :=
   ((List.finRange w).flatMap (fun u => (List.finRange w).map (fun v => (u,v)))).filter
     (fun p => decide (E p.1 p.2))
@@ -360,11 +359,6 @@ theorem fastIdeals_eq [DecidableRel E] : fastIdeals (edgeList E) = ideals E := b
       · exact Or.inr (h u v ((edgeList_mem E u v).1 hv) hs)
       · exact Or.inl (by simp [Bool.eq_false_iff.mpr hs])
   exact Bool.eq_iff_iff.mpr (h.trans (by simp))
-
-def fastTotal (edges : List (V w × V w)) (z : V w) (k : ℕ) : ℕ :=
-  ((tables (fastIdeals edges) z k).lookup (BitVec.allOnes w)).getD 0
-
-
 
 private def history (xs : List (BitVec w)) (z : V w) : ℕ → List (List (BitVec w × ℕ))
   | 0 => [tables xs z 0]
@@ -396,7 +390,7 @@ abbrev ArrayN (m n : ℕ) := Fin m → Fin (n+1)
 def valAt {m n : ℕ} (x : ArrayN m n) (i : ℕ) : ℕ := if h : i < m then x ⟨i,h⟩ else 0
 
 def preSum {m n : ℕ} (x : ArrayN m n) (i : Fin (m+1)) : ℕ :=
-  ∑ j ∈ Finset.range i.val, valAt x j
+  ∑ j ∈ range i.val, valAt x j
 
 def PrefixN (m n : ℕ) := {p : Fin (m+1) → ℕ // p 0 = 0 ∧ ∀ i : Fin m, p i.castSucc ≤ p i.succ ∧ p i.succ ≤ p i.castSucc+n}
 
@@ -446,10 +440,7 @@ def prefixEquiv (m n : ℕ) : ArrayN m n ≃ PrefixN m n where
   left_inv := from_to
   right_inv := to_from
 
-
-
-
-def qVal (b : Fin 256) (i : ℕ) : ℕ := ∑ j ∈ Finset.range i, if b.val.testBit j then 1 else 0
+def qVal (b : Fin 256) (i : ℕ) : ℕ := ∑ j ∈ range i, if b.val.testBit j then 1 else 0
 
 def qGood (b : Fin 256) : Prop := ∀ i < 5, qVal b (i+4) ≤ qVal b i + 2
 
@@ -498,8 +489,6 @@ theorem qVal_prefix (n : ℕ) (hn : 0 < n) (p : PrefixN 8 n) (i : Fin 9) :
       split_ifs with hh <;> simp only [decide_eq_true_eq] at hh <;> omega
   exact h i.val (by have := i.isLt; omega)
 
-
-
 def windowPrefix (n : ℕ) (p : PrefixN 8 n) : Prop :=
   ∀ k, (hk : k < 5) → p.1 ⟨k+4, by omega⟩ ≤ p.1 ⟨k, by omega⟩ + 2*n
 
@@ -513,9 +502,6 @@ theorem prefix_qGood (n : ℕ) (hn : 0 < n) (p : PrefixN 8 n) (hp : windowPrefix
   have h := Nat.div_le_div_right (c := n) (hp k hk)
   rw [Nat.add_mul_div_right _ 2 hn] at h
   exact h
-
-
-
 
 theorem le_div_mod_lex (a b n : ℕ) :
     a ≤ b ↔ a/n < b/n ∨ (a/n = b/n ∧ a%n ≤ b%n) := by
@@ -539,7 +525,6 @@ theorem le_div_mod_lex (a b n : ℕ) :
 theorem le_add_mul_lex (a b k n : ℕ) (hn : 0 < n) :
     a ≤ b+k*n ↔ a/n < b/n+k ∨ (a/n = b/n+k ∧ a%n ≤ b%n) := by
   rw [le_div_mod_lex, Nat.add_mul_div_right _ _ hn, Nat.add_mul_mod_self_right]
-
 
 theorem prefix_residueEdge (n : ℕ) (hn : 0 < n) (p : PrefixN 8 n) (hp : windowPrefix n p) :
     ∀ i j, residueEdge (bitsOfPrefix n p) i j → residueOf n hn p i ≤ residueOf n hn p j := by
@@ -582,8 +567,6 @@ theorem prefix_residueEdge (n : ℕ) (hn : 0 < n) (p : PrefixN 8 n) (hp : window
     rw [qVal_prefix n hn p ⟨k+4, by omega⟩, qVal_prefix n hn p ⟨k, by omega⟩] at hq
     have hh := (le_add_mul_lex _ _ 2 n hn).1 (hp k hk)
     omega
-
-
 
 abbrev Labels (b : Fin 256) (n : ℕ) :=
   {r : Fin 9 → Fin n // (r 0 : ℕ) = 0 ∧ ∀ i j, residueEdge b i j → r i ≤ r j}
@@ -633,8 +616,6 @@ def parts_prefix (n : ℕ) (hn : 0 < n) (b : Fin 256) (r : Labels b n) :
           exact r.2.2 _ _ (Or.inr (Or.inl ⟨i.val,i.isLt,rfl,rfl,hb⟩))
       simpa using hh
 
-
-
 theorem parts_window (n : ℕ) (hn : 0 < n) (b : Fin 256) (r : Labels b n) (hg : qGood b) :
     windowPrefix n (parts_prefix n hn b r) := by
   intro k hk
@@ -664,8 +645,6 @@ theorem goodPrefix_roundtrip (n : ℕ) (hn : 0 < n) (z : {p : PrefixN 8 n // win
   change qVal (bitsOfPrefix n z.1) i.val * n + z.1.1 i % n = z.1.1 i
   rw [qVal_prefix n hn z.1 i]
   simpa [Nat.mul_comm, Nat.add_comm] using Nat.mod_add_div (z.1.1 i) n
-
-
 
 theorem parts_bits_roundtrip (n : ℕ) (hn : 0 < n) (b : Fin 256) (r : Labels b n) :
     bitsOfPrefix n (parts_prefix n hn b r) = b := by
@@ -711,9 +690,6 @@ def partsEquiv (n : ℕ) (hn : 0 < n) : {p : PrefixN 8 n // windowPrefix n p} �
   left_inv := goodPrefix_roundtrip n hn
   right_inv := parts_roundtrip n hn
 
-
-
-
 namespace WindowPartCounts
 
 private noncomputable def fiber_equiv (b : Fin 256) (n : ℕ) (h : qGood b) :
@@ -742,7 +718,7 @@ theorem part_count (n : ℕ) :
         Fintype.card {r : Fin 9 → Fin (n+1) // r 0 = 0 ∧ ∀ i j, residueEdge b i j → r i ≤ r j}
       else 0 := by
   rw [Fintype.card_sigma]
-  apply Finset.sum_congr rfl
+  apply sum_congr rfl
   intro b _
   exact fiber b n
 
@@ -752,10 +728,10 @@ namespace OMA.S_oeis_a241968
 
 private theorem window_sum {n : ℕ} (x : ArrayN 8 n) (k : ℕ) (hk : k < 5) :
     preSum x ⟨k+4, by omega⟩ =
-      preSum x ⟨k, by omega⟩ + ∑ t ∈ Finset.range 4, get x (k+t) := by
+      preSum x ⟨k, by omega⟩ + ∑ t ∈ range 4, get x (k+t) := by
   unfold preSum
   simp only
-  rw [Finset.sum_range_add]
+  rw [sum_range_add]
   rfl
 
 theorem good_window {n : ℕ} (x : ArrayN 8 n) :
@@ -793,18 +769,18 @@ def ordEq (y z : Fin L → ℕ) : Prop := ∀ i j, (y i < y j ↔ z i < z j) ∧
 def PF {m : ℕ} (x : Fin L → Fin m) : Prop := P (fun i => (x i : ℕ))
 
 def embS {N : ℕ} (S : Finset (Fin N)) {k : ℕ} (hS : S.card = k) (j : Fin k) : Fin N :=
-  ((Finset.orderIsoOfFin S hS) j).1
+  ((orderIsoOfFin S hS) j).1
 
 def rkS {N : ℕ} (S : Finset (Fin N)) {k : ℕ} (hS : S.card = k) (v : Fin N) (hv : v ∈ S) : Fin k :=
-  (Finset.orderIsoOfFin S hS).symm ⟨v, hv⟩
+  (orderIsoOfFin S hS).symm ⟨v, hv⟩
 
 theorem embS_mem {N : ℕ} (S : Finset (Fin N)) {k : ℕ} (hS : S.card = k) (j : Fin k) : embS S hS j ∈ S :=
-  ((Finset.orderIsoOfFin S hS) j).2
+  ((orderIsoOfFin S hS) j).2
 
 theorem embS_lt {N : ℕ} (S : Finset (Fin N)) {k : ℕ} (hS : S.card = k) (j j' : Fin k) :
     embS S hS j < embS S hS j' ↔ j < j' := by
   unfold embS
-  have := (Finset.orderIsoOfFin S hS).lt_iff_lt (x := j) (y := j')
+  have := (orderIsoOfFin S hS).lt_iff_lt (x := j) (y := j')
   rw [← this]; rfl
 
 theorem embS_inj {N : ℕ} (S : Finset (Fin N)) {k : ℕ} (hS : S.card = k) (j j' : Fin k) :
@@ -812,7 +788,7 @@ theorem embS_inj {N : ℕ} (S : Finset (Fin N)) {k : ℕ} (hS : S.card = k) (j j
   unfold embS
   constructor
   · intro h
-    exact (Finset.orderIsoOfFin S hS).injective (Subtype.ext h)
+    exact (orderIsoOfFin S hS).injective (Subtype.ext h)
   · intro h; rw [h]
 
 theorem embS_rkS {N : ℕ} (S : Finset (Fin N)) {k : ℕ} (hS : S.card = k) (v : Fin N) (hv : v ∈ S) :
@@ -823,7 +799,7 @@ theorem embS_rkS {N : ℕ} (S : Finset (Fin N)) {k : ℕ} (hS : S.card = k) (v :
 theorem rkS_embS {N : ℕ} (S : Finset (Fin N)) {k : ℕ} (hS : S.card = k) (j : Fin k) :
     rkS S hS (embS S hS j) (embS_mem S hS j) = j := by
   unfold embS rkS
-  exact (Finset.orderIsoOfFin S hS).symm_apply_apply j
+  exact (orderIsoOfFin S hS).symm_apply_apply j
 
 theorem rkS_congr {N : ℕ} (S : Finset (Fin N)) {k : ℕ} (hS : S.card = k) {v w : Fin N} (h : v = w)
     (hv : v ∈ S) (hw : w ∈ S) : rkS S hS v hv = rkS S hS w hw := by
@@ -849,24 +825,24 @@ theorem ordEq_emb {N k : ℕ} (S : Finset (Fin N)) (hS : S.card = k) (y : Fin L 
       rw [this]
 
 def pat_equiv (hP : ∀ y z, ordEq y z → (P y ↔ P z)) (n k : ℕ) :
-    {x : Fin L → Fin (n+1) // PF P x ∧ (Finset.univ.image x).card = k} ≃
+    {x : Fin L → Fin (n+1) // PF P x ∧ (univ.image x).card = k} ≃
       {S : Finset (Fin (n+1)) // S.card = k} × {y : Fin L → Fin k // Function.Surjective y ∧ PF P y} where
   toFun x :=
-    ⟨⟨Finset.univ.image x.1, x.2.2⟩,
-      ⟨fun i => rkS _ x.2.2 (x.1 i) (Finset.mem_image_of_mem _ (Finset.mem_univ _)),
+    ⟨⟨univ.image x.1, x.2.2⟩,
+      ⟨fun i => rkS _ x.2.2 (x.1 i) (mem_image_of_mem _ (mem_univ _)),
         by
-          have hx : ∀ i, embS _ x.2.2 (rkS _ x.2.2 (x.1 i) (Finset.mem_image_of_mem _ (Finset.mem_univ _))) = x.1 i :=
+          have hx : ∀ i, embS _ x.2.2 (rkS _ x.2.2 (x.1 i) (mem_image_of_mem _ (mem_univ _))) = x.1 i :=
             fun i => embS_rkS _ _ _ _
           constructor
           · intro j
-            obtain ⟨i, _, hi⟩ := Finset.mem_image.1 (embS_mem (Finset.univ.image x.1) x.2.2 j)
+            obtain ⟨i, _, hi⟩ := mem_image.1 (embS_mem (univ.image x.1) x.2.2 j)
             refine ⟨i, ?_⟩
             exact (rkS_congr _ _ hi _ (embS_mem _ _ _)).trans (rkS_embS _ _ _)
           · have := x.2.1
             unfold PF at this ⊢
             refine (hP _ _ ?_).1 this
-            have := ordEq_emb (L := L) (Finset.univ.image x.1) x.2.2
-              (fun i => rkS _ x.2.2 (x.1 i) (Finset.mem_image_of_mem _ (Finset.mem_univ _)))
+            have := ordEq_emb (L := L) (univ.image x.1) x.2.2
+              (fun i => rkS _ x.2.2 (x.1 i) (mem_image_of_mem _ (mem_univ _)))
             simp only [hx] at this
             intro i j
             exact (this i j)⟩⟩
@@ -874,9 +850,9 @@ def pat_equiv (hP : ∀ y z, ordEq y z → (P y ↔ P z)) (n k : ℕ) :
       have hy : ordEq (fun i => (embS p.1.1 p.1.2 (p.2.1 i) : ℕ)) (fun i => (p.2.1 i : ℕ)) :=
         ordEq_emb _ _ _
       refine ⟨(hP _ _ hy).2 p.2.2.2, ?_⟩
-      have : Finset.univ.image (fun i => embS p.1.1 p.1.2 (p.2.1 i)) = p.1.1 := by
+      have : univ.image (fun i => embS p.1.1 p.1.2 (p.2.1 i)) = p.1.1 := by
         ext v
-        simp only [Finset.mem_image, Finset.mem_univ, true_and]
+        simp only [mem_image, mem_univ, true_and]
         constructor
         · rintro ⟨i, rfl⟩; exact embS_mem _ _ _
         · intro hv
@@ -888,43 +864,43 @@ def pat_equiv (hP : ∀ y z, ordEq y z → (P y ↔ P z)) (n k : ℕ) :
     funext i
     exact embS_rkS _ _ _ _
   right_inv p := by
-    have hS : Finset.univ.image (fun i => embS p.1.1 p.1.2 (p.2.1 i)) = p.1.1 := by
+    have hS : univ.image (fun i => embS p.1.1 p.1.2 (p.2.1 i)) = p.1.1 := by
       ext v
-      simp only [Finset.mem_image, Finset.mem_univ, true_and]
+      simp only [mem_image, mem_univ, true_and]
       constructor
       · rintro ⟨i, rfl⟩; exact embS_mem _ _ _
       · intro hv
         obtain ⟨i, hi⟩ := p.2.2.1 (rkS _ p.1.2 v hv)
         exact ⟨i, by rw [hi]; exact embS_rkS _ _ _ _⟩
     refine Prod.ext (Subtype.ext hS) (Subtype.ext (funext fun i => ?_))
-    show rkS (Finset.image (fun i => embS p.1.1 p.1.2 (p.2.1 i)) Finset.univ) _ _ _ = p.2.1 i
-    exact (rkS_set (S := p.1.1) (S' := Finset.image (fun i => embS p.1.1 p.1.2 (p.2.1 i)) Finset.univ)
+    show rkS (image (fun i => embS p.1.1 p.1.2 (p.2.1 i)) univ) _ _ _ = p.2.1 i
+    exact (rkS_set (S := p.1.1) (S' := image (fun i => embS p.1.1 p.1.2 (p.2.1 i)) univ)
       p.1.2 _ hS _ _ (embS_mem _ _ _)).trans (rkS_embS p.1.1 p.1.2 (p.2.1 i))
 
 open Classical in
 theorem count_pat (hP : ∀ y z, ordEq y z → (P y ↔ P z)) (n : ℕ) :
-    (Finset.univ.filter (fun x : Fin L → Fin (n+1) => PF P x)).card =
-      ∑ k ∈ Finset.range (L+1), (n+1).choose k *
-        (Finset.univ.filter (fun y : Fin L → Fin k => Function.Surjective y ∧ PF P y)).card := by
-  rw [Finset.card_eq_sum_card_fiberwise (f := fun x : Fin L → Fin (n+1) => (Finset.univ.image x).card)
-    (t := Finset.range (L+1))]
-  · apply Finset.sum_congr rfl
+    (univ.filter (fun x : Fin L → Fin (n+1) => PF P x)).card =
+      ∑ k ∈ range (L+1), (n+1).choose k *
+        (univ.filter (fun y : Fin L → Fin k => Function.Surjective y ∧ PF P y)).card := by
+  rw [card_eq_sum_card_fiberwise (f := fun x : Fin L → Fin (n+1) => (univ.image x).card)
+    (t := range (L+1))]
+  · apply sum_congr rfl
     intro k _
-    have h1 : ((Finset.univ.filter (fun x : Fin L → Fin (n+1) => PF P x)).filter
-        (fun x => (Finset.univ.image x).card = k)).card =
-        Fintype.card {x : Fin L → Fin (n+1) // PF P x ∧ (Finset.univ.image x).card = k} := by
-      rw [Finset.filter_filter, Fintype.card_subtype]
+    have h1 : ((univ.filter (fun x : Fin L → Fin (n+1) => PF P x)).filter
+        (fun x => (univ.image x).card = k)).card =
+        Fintype.card {x : Fin L → Fin (n+1) // PF P x ∧ (univ.image x).card = k} := by
+      rw [filter_filter, Fintype.card_subtype]
     rw [h1, Fintype.card_congr (pat_equiv P hP n k), Fintype.card_prod, Fintype.card_subtype,
       Fintype.card_subtype]
     congr 1
-    have : (Finset.univ.filter (fun S : Finset (Fin (n+1)) => S.card = k)) =
-        Finset.powersetCard k (Finset.univ : Finset (Fin (n+1))) := by
-      ext S; simp [Finset.mem_powersetCard]
-    rw [this, Finset.card_powersetCard]
+    have : (univ.filter (fun S : Finset (Fin (n+1)) => S.card = k)) =
+        powersetCard k (univ : Finset (Fin (n+1))) := by
+      ext S; simp [mem_powersetCard]
+    rw [this, card_powersetCard]
     simp
   · intro x _
-    simp only [Finset.coe_range, Set.mem_Iio]
-    have := Finset.card_image_le (s := (Finset.univ : Finset (Fin L))) (f := x)
+    simp only [coe_range, Set.mem_Iio]
+    have := card_image_le (s := (univ : Finset (Fin L))) (f := x)
     simp at this
     omega
 end pat
@@ -970,12 +946,9 @@ def shiftEquiv (n : ℕ) : MinAssignments i0 P n ≃ PosAssignments i0 P n where
     simp only
     omega
 
-
-
 abbrev ZeroAssignments (n : ℕ) := {x : Fin L → Fin (n+1) // P (fun i => (x i : ℕ)) ∧ (∀ i, x i0 ≤ x i) ∧ x i0 = 0}
 
 noncomputable local instance (p : Prop) : Decidable p := Classical.propDecidable p
-
 
 include hP in
 theorem fixed_zero_card (n : ℕ) :
@@ -983,11 +956,9 @@ theorem fixed_zero_card (n : ℕ) :
       Fintype.card (MinAssignments i0 P (n+1)) := by
   have he := Fintype.card_congr (shiftEquiv i0 P hP n)
   rw [he]
-  let S := (Finset.univ : Finset (Fin L → Fin (n+1))).filter (fun x => P (fun i => (x i : ℕ)) ∧ ∀ i, x i0 ≤ x i)
-  have hc := Finset.card_filter_add_card_filter_not (s := S) (fun x => x i0 = 0)
-  simpa [S, ZeroAssignments, PosAssignments, MinAssignments, Fintype.card_subtype, Finset.filter_filter, and_assoc] using hc
-
-
+  let S := (univ : Finset (Fin L → Fin (n+1))).filter (fun x => P (fun i => (x i : ℕ)) ∧ ∀ i, x i0 ≤ x i)
+  have hc := card_filter_add_card_filter_not (s := S) (fun x => x i0 = 0)
+  simpa [S, ZeroAssignments, PosAssignments, MinAssignments, Fintype.card_subtype, filter_filter, and_assoc] using hc
 
 def minPred (i0 : Fin L) (P : (Fin L → ℕ) → Prop) (f : Fin L → ℕ) : Prop := P f ∧ ∀ i, f i0 ≤ f i
 
@@ -1001,15 +972,13 @@ theorem minPred_order (hOrder : ∀ y z, ordEq y z → (P y ↔ P z)) :
 
 theorem count_min (hOrder : ∀ y z, ordEq y z → (P y ↔ P z)) (n : ℕ) :
     Fintype.card (MinAssignments i0 P (n+1)) =
-      ∑ k ∈ Finset.range (L+1), (n+1).choose k *
-        (Finset.univ.filter (fun y : Fin L → Fin k => Function.Surjective y ∧ PF (minPred i0 P) y)).card := by
+      ∑ k ∈ range (L+1), (n+1).choose k *
+        (univ.filter (fun y : Fin L → Fin k => Function.Surjective y ∧ PF (minPred i0 P) y)).card := by
   have h := count_pat (minPred i0 P) (minPred_order i0 P hOrder) n
   simpa [MinAssignments, minPred, PF, Fintype.card_subtype] using h
 
-
-
 noncomputable def patWeights (i0 : Fin L) (P : (Fin L → ℕ) → Prop) (k : ℕ) : ℕ :=
-  (Finset.univ.filter (fun y : Fin L → Fin k => Function.Surjective y ∧ PF (minPred i0 P) y)).card
+  (univ.filter (fun y : Fin L → Fin k => Function.Surjective y ∧ PF (minPred i0 P) y)).card
 
 theorem weights_zero : patWeights i0 P 0 = 0 := by
   classical
@@ -1018,7 +987,7 @@ theorem weights_zero : patWeights i0 P 0 = 0 := by
 
 theorem min_any (hOrder : ∀ y z, ordEq y z → (P y ↔ P z)) (n : ℕ) :
     Fintype.card (MinAssignments i0 P n) =
-      ∑ k ∈ Finset.range (L+1), n.choose k * patWeights i0 P k := by
+      ∑ k ∈ range (L+1), n.choose k * patWeights i0 P k := by
   classical
   cases n with
   | zero =>
@@ -1027,7 +996,7 @@ theorem min_any (hOrder : ∀ y z, ordEq y z → (P y ↔ P z)) (n : ℕ) :
     have hc : Fintype.card (MinAssignments i0 P 0) = 0 := Fintype.card_eq_zero
     rw [hc]
     symm
-    apply Finset.sum_eq_zero
+    apply sum_eq_zero
     intro k hk
     cases k with
     | zero => simp [weights_zero]
@@ -1036,17 +1005,17 @@ theorem min_any (hOrder : ∀ y z, ordEq y z → (P y ↔ P z)) (n : ℕ) :
 
 theorem fixed_newton (hShift : ∀ f : Fin L → ℕ, P (fun i => f i + 1) ↔ P f) (hOrder : ∀ y z, ordEq y z → (P y ↔ P z)) (n : ℕ) :
     Fintype.card (ZeroAssignments i0 P n) =
-      ∑ k ∈ Finset.range L, n.choose k * patWeights i0 P (k+1) := by
+      ∑ k ∈ range L, n.choose k * patWeights i0 P (k+1) := by
   classical
   have hc := fixed_zero_card i0 P hShift n
   rw [min_any i0 P hOrder n, min_any i0 P hOrder (n+1)] at hc
-  rw [Finset.sum_range_succ', Finset.sum_range_succ'] at hc
+  rw [sum_range_succ', sum_range_succ'] at hc
   simp only [weights_zero, Nat.mul_zero, zero_add] at hc
-  have hsum : (∑ k ∈ Finset.range L, (n+1).choose (k+1) * patWeights i0 P (k+1)) =
-      (∑ k ∈ Finset.range L, n.choose (k+1) * patWeights i0 P (k+1)) +
-      ∑ k ∈ Finset.range L, n.choose k * patWeights i0 P (k+1) := by
-    rw [← Finset.sum_add_distrib]
-    apply Finset.sum_congr rfl
+  have hsum : (∑ k ∈ range L, (n+1).choose (k+1) * patWeights i0 P (k+1)) =
+      (∑ k ∈ range L, n.choose (k+1) * patWeights i0 P (k+1)) +
+      ∑ k ∈ range L, n.choose k * patWeights i0 P (k+1) := by
+    rw [← sum_add_distrib]
+    apply sum_congr rfl
     intro k hk
     rw [Nat.choose_succ_succ]
     ring
@@ -1079,7 +1048,7 @@ theorem order_invariant (E : Fin L → Fin L → Prop) :
 open Classical in
 theorem fixed_zero_choose (i0 : Fin L) (E : Fin L → Fin L → Prop) (n : ℕ) :
     Fintype.card {r : Fin L → Fin (n+1) // r i0 = 0 ∧ ∀ i j, E i j → r i ≤ r j} =
-      ∑ k ∈ Finset.range L, weights i0 E k * n.choose k := by
+      ∑ k ∈ range L, weights i0 E k * n.choose k := by
   have he : {r : Fin L → Fin (n+1) // r i0 = 0 ∧ ∀ i j, E i j → r i ≤ r j} ≃
       ZeroAssignments i0 (orderPred E) n := by
     apply Equiv.subtypeEquivRight
@@ -1092,48 +1061,48 @@ theorem fixed_zero_choose (i0 : Fin L) (E : Fin L → Fin L → Prop) (n : ℕ) 
     · rintro ⟨hp, _, hz⟩
       exact ⟨hz, hp⟩
   rw [Fintype.card_congr he, fixed_newton i0 (orderPred E) (order_shift E) (order_invariant E) n]
-  apply Finset.sum_congr rfl
+  apply sum_congr rfl
   intro k _
   simp [weights, Nat.mul_comm]
 
 namespace NewtonValues
 
 theorem values_of_samples (d : ℕ) (A values : ℕ → ℕ)
-    (hpoly : ∃ b : ℕ → ℕ, ∀ n, A (n+1) = ∑ k ∈ Finset.range d, b k * n.choose k)
-    (hsample : ∀ n < d, A (n+1) = ∑ k ∈ Finset.range d, values k * n.choose k) :
-    ∀ n, A (n+1) = ∑ k ∈ Finset.range d, values k * n.choose k := by
+    (hpoly : ∃ b : ℕ → ℕ, ∀ n, A (n+1) = ∑ k ∈ range d, b k * n.choose k)
+    (hsample : ∀ n < d, A (n+1) = ∑ k ∈ range d, values k * n.choose k) :
+    ∀ n, A (n+1) = ∑ k ∈ range d, values k * n.choose k := by
   obtain ⟨b, hb⟩ := hpoly
   have heq : ∀ k < d, b k = values k := by
     intro k hk
     induction k using Nat.strong_induction_on with
     | h k ih =>
       have h := (hb k).symm.trans (hsample k hk)
-      have hleft : ∑ j ∈ Finset.range d, b j * k.choose j = ∑ j ∈ Finset.range (k+1), b j * k.choose j := by
+      have hleft : ∑ j ∈ range d, b j * k.choose j = ∑ j ∈ range (k+1), b j * k.choose j := by
         symm
-        apply Finset.sum_subset (Finset.range_mono (by omega))
+        apply sum_subset (range_mono (by omega))
         intro j hj hnot
-        have hjk : k < j := by simp only [Finset.mem_range] at hnot; omega
+        have hjk : k < j := by simp only [mem_range] at hnot; omega
         simp [Nat.choose_eq_zero_of_lt hjk]
-      have hright : ∑ j ∈ Finset.range d, values j * k.choose j = ∑ j ∈ Finset.range (k+1), values j * k.choose j := by
+      have hright : ∑ j ∈ range d, values j * k.choose j = ∑ j ∈ range (k+1), values j * k.choose j := by
         symm
-        apply Finset.sum_subset (Finset.range_mono (by omega))
+        apply sum_subset (range_mono (by omega))
         intro j hj hnot
-        have hjk : k < j := by simp only [Finset.mem_range] at hnot; omega
+        have hjk : k < j := by simp only [mem_range] at hnot; omega
         simp [Nat.choose_eq_zero_of_lt hjk]
       rw [hleft, hright, Finset.sum_range_succ, Finset.sum_range_succ] at h
-      have hprev : ∑ j ∈ Finset.range k, b j * k.choose j = ∑ j ∈ Finset.range k, values j * k.choose j := by
-        apply Finset.sum_congr rfl
+      have hprev : ∑ j ∈ range k, b j * k.choose j = ∑ j ∈ range k, values j * k.choose j := by
+        apply sum_congr rfl
         intro j hj
-        have hjk : j < k := Finset.mem_range.mp hj
+        have hjk : j < k := mem_range.mp hj
         have hjd : j < d := by omega
         rw [ih j hjk hjd]
       simp only [Nat.choose_self, mul_one] at h
       omega
   intro n
   rw [hb n]
-  apply Finset.sum_congr rfl
+  apply sum_congr rfl
   intro k hk
-  rw [heq k (Finset.mem_range.mp hk)]
+  rw [heq k (mem_range.mp hk)]
 end NewtonValues
 
 open Finset
@@ -1145,9 +1114,9 @@ theorem aggregate {Q : Type} [Fintype Q] (d : ℕ) (allow : Q → Prop)
     (hf : ∀ q n, f q n = ∑ k ∈ range d, w q k * n.choose k) (n : ℕ) :
     (∑ q, if allow q then f q n else 0) =
       ∑ k ∈ range d, (∑ q, if allow q then w q k else 0) * n.choose k := by
-  simp_rw [Finset.sum_mul]
-  rw [Finset.sum_comm]
-  apply Finset.sum_congr rfl
+  simp_rw [sum_mul]
+  rw [sum_comm]
+  apply sum_congr rfl
   intro q _
   rw [hf q n]
   by_cases hq : allow q <;> simp [hq]
@@ -1185,16 +1154,16 @@ theorem geo_cancel_pow (k : ℕ) (hk : k ≤ 8) :
 
 def w (v : List ℕ) (k : ℕ) : ℚ := (v.getD k 0 : ℚ)
 noncomputable def B (v : List ℕ) (n : ℕ) : ℚ :=
-  ∑ k ∈ Finset.range 9, w v k * ((n.choose k : ℕ) : ℚ)
+  ∑ k ∈ range 9, w v k * ((n.choose k : ℕ) : ℚ)
 
 noncomputable def num (v : List ℕ) : PowerSeries ℚ :=
-  X * ∑ k ∈ Finset.range 9, C (w v k) * X^k * (1-X)^(8-k)
+  X * ∑ k ∈ range 9, C (w v k) * X^k * (1-X)^(8-k)
 
 theorem gf (a : ℕ → ℤ) (v : List ℕ)
     (h : ∀ n, 1 ≤ n → (a n : ℚ) = B v (n-1)) :
     PowerSeries.mk (fun n => if n < 1 then 0 else (a n : ℚ)) * (1-X)^9 = num v := by
   have hseries : PowerSeries.mk (fun n => if n < 1 then 0 else (a n : ℚ)) =
-      X * ∑ k ∈ Finset.range 9, C (w v k) * PowerSeries.mk (fun n => (n.choose k : ℚ)) := by
+      X * ∑ k ∈ range 9, C (w v k) * PowerSeries.mk (fun n => (n.choose k : ℚ)) := by
     ext n
     cases n with
     | zero => simp
@@ -1206,11 +1175,11 @@ theorem gf (a : ℕ → ℤ) (v : List ℕ)
   rw [hseries]
   simp_rw [choose_series]
   unfold num
-  rw [mul_assoc, Finset.sum_mul]
+  rw [mul_assoc, sum_mul]
   congr 1
-  apply Finset.sum_congr rfl
+  apply sum_congr rfl
   intro k hk
-  have hkn : k ≤ 8 := by have := Finset.mem_range.mp hk; omega
+  have hkn : k ≤ 8 := by have := mem_range.mp hk; omega
   calc
     (C (w v k) * (X ^ k * geo ^ (k+1))) * (1-X)^9 =
         C (w v k) * X^k * (geo^(k+1)*(1-X)^9) := by ring
@@ -1223,18 +1192,18 @@ theorem recurrence (a : ℕ → ℤ) (N : PowerSeries ℚ)
     (hp : ∀ n, 10 ≤ n → coeff n N = 0) (n : ℕ) (hn : 10 ≤ n) :
     (a n : ℚ) = 9*a (n-1)-36*a (n-2)+84*a (n-3)-126*a (n-4)+126*a (n-5)-84*a (n-6)+36*a (n-7)-9*a (n-8)+a (n-9) := by
   let b : ℕ → ℚ := fun n => if n < 1 then 0 else (a n : ℚ)
-  have hD : (1-X : PowerSeries ℚ)^9 = ∑ j ∈ Finset.range 10, C (cc j) * X^j := by
+  have hD : (1-X : PowerSeries ℚ)^9 = ∑ j ∈ range 10, C (cc j) * X^j := by
     simp [Finset.sum_range_succ, cc, map_ofNat PowerSeries.C, map_neg]; ring
   have he := congrArg (coeff n) hg
   change coeff n (PowerSeries.mk b * (1-X)^9) = coeff n N at he
-  rw [hD, Finset.mul_sum, map_sum] at he
-  have ht : ∀ j ∈ Finset.range 10, coeff n (PowerSeries.mk b * (C (cc j) * X^j)) =
+  rw [hD, mul_sum, map_sum] at he
+  have ht : ∀ j ∈ range 10, coeff n (PowerSeries.mk b * (C (cc j) * X^j)) =
       cc j * (if j ≤ n then b (n-j) else 0) := by
     intro j _
     rw [mul_left_comm, coeff_C_mul, coeff_mul_X_pow']
     simp
-  rw [Finset.sum_congr rfl ht, hp n hn] at he
-  simp only [Finset.sum_range_succ, Finset.sum_range_zero, cc, b, List.getD] at he
+  rw [sum_congr rfl ht, hp n hn] at he
+  simp only [Finset.sum_range_succ, sum_range_zero, cc, b, List.getD] at he
   have hsub : ∀ j ≤ 9, ¬ n-j < 1 := by intro j hj; omega
   simp only [if_pos (by omega : 0 ≤ n), if_pos (by omega : 1 ≤ n), if_pos (by omega : 2 ≤ n),
     if_pos (by omega : 3 ≤ n), if_pos (by omega : 4 ≤ n), if_pos (by omega : 5 ≤ n),
@@ -1248,13 +1217,13 @@ theorem recurrence (a : ℕ → ℤ) (N : PowerSeries ℚ)
   linarith
 
 theorem poly_coeff_zero (p : ℕ → ℚ) (N : PowerSeries ℚ)
-    (hN : N = ∑ j ∈ Finset.range 10, C (p j) * X^j) :
+    (hN : N = ∑ j ∈ range 10, C (p j) * X^j) :
     ∀ n, 10 ≤ n → coeff n N = 0 := by
   intro n hn
   rw [hN, map_sum]
-  apply Finset.sum_eq_zero
+  apply sum_eq_zero
   intro j hj
-  have hne : n ≠ j := by have := Finset.mem_range.mp hj; omega
+  have hne : n ≠ j := by have := mem_range.mp hj; omega
   simp [coeff_C_mul, coeff_X_pow, hne]
 end WindowArithmetic
 
@@ -1262,7 +1231,7 @@ namespace OMA.S_oeis_a241968
 open PowerSeries Finset
 
 theorem conditional (h : ∀ n, 1 ≤ n → (a n : ℚ) =
-    ∑ k ∈ Finset.range 9, (([97,1798,12956,47678,100822,128065,96781,40182,7068] : List ℕ).getD k 0 : ℚ) * ((n-1).choose k : ℚ)) :
+    ∑ k ∈ range 9, (([97,1798,12956,47678,100822,128065,96781,40182,7068] : List ℕ).getD k 0 : ℚ) * ((n-1).choose k : ℚ)) :
     (PowerSeries.mk (fun n => if n < 1 then 0 else (a n : ℚ)) * ((1 - X) ^ 9 : PowerSeries ℚ) =
       X * (97 + 1022 * X + 3086 * X ^ 2 + 2268 * X ^ 3 + 632 * X ^ 4 - 65 * X ^ 5 + 36 * X ^ 6 - 9 * X ^ 7 + X ^ 8)) ∧
     (∀ n : ℕ, 10 ≤ n → (a n : ℚ) = 9 * a (n - 1) - 36 * a (n - 2) + 84 * a (n - 3) - 126 * a (n - 4) + 126 * a (n - 5) - 84 * a (n - 6) + 36 * a (n - 7) - 9 * a (n - 8) + a (n - 9)) := by
@@ -1289,7 +1258,7 @@ abbrev labels (b : Fin 256) (n : ℕ) :=
 noncomputable def counts (n : ℕ) : ℕ := ∑ b : Fin 256, if qGood b then Fintype.card (labels b n) else 0
 noncomputable def coefficients (k : ℕ) : ℕ := ∑ b : Fin 256, if qGood b then weights (L := 9) 0 (residueEdge b) k else 0
 
-theorem counts_newton (n : ℕ) : counts n = ∑ k ∈ Finset.range 9, coefficients k * n.choose k := by
+theorem counts_newton (n : ℕ) : counts n = ∑ k ∈ range 9, coefficients k * n.choose k := by
   unfold counts coefficients
   exact WindowCountModel.aggregate 9 qGood (fun b n => Fintype.card (labels b n))
     (fun b k => weights (L := 9) 0 (residueEdge b) k)
@@ -1299,15 +1268,15 @@ def target (k : ℕ) : ℕ := ([97,1798,12956,47678,100822,128065,96781,40182,70
 def observations (n : ℕ) : ℕ := ([97,1895,16649,92037,376559,1247602,3536286,8889273,20314789] : List ℕ).getD n 0
 
 theorem counts_target (hsample : ∀ n < 9, counts n = observations n) (n : ℕ) :
-    counts n = ∑ k ∈ Finset.range 9, target k * n.choose k := by
-  have hp : ∃ b : ℕ → ℕ, ∀ n, (fun m => counts (m-1)) (n+1) = ∑ k ∈ Finset.range 9, b k * n.choose k := by
+    counts n = ∑ k ∈ range 9, target k * n.choose k := by
+  have hp : ∃ b : ℕ → ℕ, ∀ n, (fun m => counts (m-1)) (n+1) = ∑ k ∈ range 9, b k * n.choose k := by
     exact ⟨coefficients, fun n => by simpa using counts_newton n⟩
-  have hv : ∀ n < 9, (fun m => counts (m-1)) (n+1) = ∑ k ∈ Finset.range 9, target k * n.choose k := by
+  have hv : ∀ n < 9, (fun m => counts (m-1)) (n+1) = ∑ k ∈ range 9, target k * n.choose k := by
     intro n hn
     simp only [Nat.add_sub_cancel]
     rw [hsample n hn]
     have sample : ∀ k : Fin 9, observations k.val =
-        ∑ i ∈ Finset.range 9, target i * k.val.choose i := by decide +kernel
+        ∑ i ∈ range 9, target i * k.val.choose i := by decide +kernel
     exact sample ⟨n, hn⟩
   have hn := NewtonValues.values_of_samples 9 (fun m => counts (m-1)) target hp hv n
   simpa using hn
@@ -1390,7 +1359,7 @@ theorem join (f : ℕ → ℕ) (start len : ℕ) {a b c : ℕ}
     (h₁ : (∑ i ∈ range start, f i) = a)
     (h₂ : (∑ i ∈ range len, f (start+i)) = b) (hab : a+b = c) :
     (∑ i ∈ range (start+len), f i) = c := by
-  rw [Finset.sum_range_add, h₁]
+  rw [sum_range_add, h₁]
   simpa [Nat.add_comm] using congrArg (a+·) h₂ |>.trans hab
 
 end ResidueSamples
@@ -1422,163 +1391,99 @@ private theorem rowLookup (b : Fin 256) (k : Fin 9) :
   · rw [if_neg h, if_neg h]
     fin_cases k <;> rfl
 
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 320000000 in
 private theorem chunk0 : block sampleRow 9 0 8 = [7, 81, 482, 2012, 6681, 18861, 47127, 107019, 224994] := by
   decide +kernel
 
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 320000000 in
 private theorem chunk8 : block sampleRow 9 8 8 = [4, 82, 646, 3167, 11615, 34959, 91119, 212817, 455829] := by
   decide +kernel
 
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 320000000 in
 private theorem chunk16 : block sampleRow 9 16 8 = [6, 117, 1060, 5988, 24827, 82930, 236268, 595860, 1364616] := by
   decide +kernel
 
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 320000000 in
 private theorem chunk24 : block sampleRow 9 24 8 = [2, 34, 268, 1382, 5396, 17291, 47799, 117831, 265089] := by
   decide +kernel
 
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 320000000 in
 private theorem chunk32 : block sampleRow 9 32 8 = [7, 151, 1373, 7793, 32586, 109916, 316200, 804696, 1858131] := by
   decide +kernel
 
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 320000000 in
 private theorem chunk40 : block sampleRow 9 40 8 = [3, 74, 689, 3906, 16230, 54388, 155574, 394068, 906477] := by
   decide +kernel
 
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 320000000 in
 private theorem chunk48 : block sampleRow 9 48 8 = [4, 68, 578, 3071, 12112, 38884, 107320, 263770, 591361] := by
   decide +kernel
 
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 320000000 in
 private theorem chunk56 : block sampleRow 9 56 8 = [0, 0, 0, 0, 0, 0, 0, 0, 0] := by
   decide +kernel
 
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 320000000 in
 private theorem chunk64 : block sampleRow 9 64 8 = [7, 152, 1328, 7225, 29158, 95609, 268929, 672171, 1529550] := by
   decide +kernel
 
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 320000000 in
 private theorem chunk72 : block sampleRow 9 72 8 = [4, 117, 1167, 6767, 28190, 93880, 265872, 665844, 1513974] := by
   decide +kernel
 
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 320000000 in
 private theorem chunk80 : block sampleRow 9 80 8 = [6, 126, 1289, 7847, 34178, 118242, 345884, 890519, 2073675] := by
   decide +kernel
 
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 320000000 in
 private theorem chunk88 : block sampleRow 9 88 8 = [0, 0, 0, 0, 0, 0, 0, 0, 0] := by
   decide +kernel
 
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 320000000 in
 private theorem chunk96 : block sampleRow 9 96 8 = [7, 110, 914, 4932, 19861, 64994, 182346, 454398, 1030689] := by
   decide +kernel
 
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 320000000 in
 private theorem chunk104 : block sampleRow 9 104 8 = [0, 0, 0, 0, 0, 0, 0, 0, 0] := by
   decide +kernel
 
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 320000000 in
 private theorem chunk112 : block sampleRow 9 112 8 = [0, 0, 0, 0, 0, 0, 0, 0, 0] := by
   decide +kernel
 
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 320000000 in
 private theorem chunk120 : block sampleRow 9 120 8 = [0, 0, 0, 0, 0, 0, 0, 0, 0] := by
   decide +kernel
 
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 320000000 in
 private theorem chunk128 : block sampleRow 9 128 8 = [7, 123, 926, 4523, 16833, 51839, 138729, 333027, 732996] := by
   decide +kernel
 
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 320000000 in
 private theorem chunk136 : block sampleRow 9 136 8 = [4, 113, 1062, 5843, 23281, 74647, 204609, 498039, 1104411] := by
   decide +kernel
 
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 320000000 in
 private theorem chunk144 : block sampleRow 9 144 8 = [6, 135, 1408, 8724, 38544, 134855, 398025, 1032201, 2417943] := by
   decide +kernel
 
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 320000000 in
 private theorem chunk152 : block sampleRow 9 152 8 = [2, 30, 241, 1285, 5157, 16870, 47364, 118152, 268290] := by
   decide +kernel
 
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 320000000 in
 private theorem chunk160 : block sampleRow 9 160 8 = [7, 142, 1348, 8009, 34702, 120226, 352974, 912636, 2134143] := by
   decide +kernel
 
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 320000000 in
 private theorem chunk168 : block sampleRow 9 168 8 = [3, 54, 441, 2361, 9559, 31653, 90063, 227667, 523512] := by
   decide +kernel
 
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 320000000 in
 private theorem chunk176 : block sampleRow 9 176 8 = [0, 0, 0, 0, 0, 0, 0, 0, 0] := by
   decide +kernel
 
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 320000000 in
 private theorem chunk184 : block sampleRow 9 184 8 = [0, 0, 0, 0, 0, 0, 0, 0, 0] := by
   decide +kernel
 
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 320000000 in
 private theorem chunk192 : block sampleRow 9 192 8 = [7, 114, 882, 4522, 17651, 56670, 157086, 388374, 876249] := by
   decide +kernel
 
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 320000000 in
 private theorem chunk200 : block sampleRow 9 200 8 = [4, 72, 547, 2680, 9998, 30888, 82998, 200184, 442860] := by
   decide +kernel
 
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 320000000 in
 private theorem chunk208 : block sampleRow 9 208 8 = [0, 0, 0, 0, 0, 0, 0, 0, 0] := by
   decide +kernel
 
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 320000000 in
 private theorem chunk216 : block sampleRow 9 216 8 = [0, 0, 0, 0, 0, 0, 0, 0, 0] := by
   decide +kernel
 
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 320000000 in
 private theorem chunk224 : block sampleRow 9 224 8 = [0, 0, 0, 0, 0, 0, 0, 0, 0] := by
   decide +kernel
 
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 320000000 in
 private theorem chunk232 : block sampleRow 9 232 8 = [0, 0, 0, 0, 0, 0, 0, 0, 0] := by
   decide +kernel
 
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 320000000 in
 private theorem chunk240 : block sampleRow 9 240 8 = [0, 0, 0, 0, 0, 0, 0, 0, 0] := by
   decide +kernel
 
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 320000000 in
 private theorem chunk248 : block sampleRow 9 248 8 = [0, 0, 0, 0, 0, 0, 0, 0, 0] := by
   decide +kernel
 

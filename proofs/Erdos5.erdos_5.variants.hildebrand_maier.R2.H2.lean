@@ -8,25 +8,10 @@ restricted to the declarations this step needs, with identifiers shortened and w
 to fit the size cap. No statement was changed. -/
 
 section
-namespace OAI
-namespace LargePrimeGaps
-open Filter
-end LargePrimeGaps
-end OAI
 end
 section
-namespace OAI
-namespace LargePrimeGaps
-open Filter
-end LargePrimeGaps
-end OAI
 end
 section
-namespace OAI
-namespace LargePrimeGaps
-open Filter
-end LargePrimeGaps
-end OAI
 end
 section
 namespace OAI
@@ -1424,76 +1409,18 @@ end LargePrimeGaps
 end OAI
 end
 section
-namespace OAI
-namespace LargePrimeGaps
-open Filter
-open Set Filter MeasureTheory
-open scoped Topology ContDiff
-end LargePrimeGaps
-end OAI
 end
 section
-namespace OAI
-namespace LargePrimeGaps
-open Filter
-open Set Filter MeasureTheory
-open scoped Topology ContDiff
-end LargePrimeGaps
-end OAI
 end
 section
-namespace OAI
-namespace LargePrimeGaps
-open Filter
-open Set Filter MeasureTheory
-open scoped Topology ContDiff
-end LargePrimeGaps
-end OAI
 end
 section
-namespace OAI
-namespace LargePrimeGaps
-open Filter
-open Set Filter MeasureTheory
-open scoped Topology ContDiff
-end LargePrimeGaps
-end OAI
 end
 section
-namespace OAI
-namespace LargePrimeGaps
-open Filter
-open Set Filter MeasureTheory
-open scoped Topology ContDiff
-open Asymptotics
-open Asymptotics
-end LargePrimeGaps
-end OAI
 end
 section
-namespace OAI
-namespace LargePrimeGaps
-open Filter
-open Set Filter MeasureTheory
-open scoped Topology ContDiff
-open Asymptotics
-open Asymptotics
-open Asymptotics
-end LargePrimeGaps
-end OAI
 end
 section
-namespace OAI
-namespace LargePrimeGaps
-open Filter
-open Set Filter MeasureTheory
-open scoped Topology ContDiff
-open Asymptotics
-open Asymptotics
-open Asymptotics
-open scoped Classical
-end LargePrimeGaps
-end OAI
 end
 section
 namespace OAI
@@ -1514,32 +1441,8 @@ end LargePrimeGaps
 end OAI
 end
 section
-namespace OAI
-namespace LargePrimeGaps
-open Filter
-open Set Filter MeasureTheory
-open scoped Topology ContDiff
-open Asymptotics
-open Asymptotics
-open Asymptotics
-open scoped Classical
-open scoped ContDiff
-end LargePrimeGaps
-end OAI
 end
 section
-namespace OAI
-namespace LargePrimeGaps
-open Filter
-open Set Filter MeasureTheory
-open scoped Topology ContDiff
-open Asymptotics
-open Asymptotics
-open Asymptotics
-open scoped Classical
-open scoped ContDiff
-end LargePrimeGaps
-end OAI
 end
 section
 namespace OAI
@@ -1562,18 +1465,6 @@ end LargePrimeGaps
 end OAI
 end
 section
-namespace OAI
-namespace LargePrimeGaps
-open Filter
-open Set Filter MeasureTheory
-open scoped Topology ContDiff
-open Asymptotics
-open Asymptotics
-open Asymptotics
-open scoped Classical
-open scoped ContDiff
-end LargePrimeGaps
-end OAI
 end
 section
 namespace OAI
@@ -1621,348 +1512,44 @@ end LargePrimeGaps
 end OAI
 end
 section
-namespace OAI
-namespace LargePrimeGaps
-open Filter
-open Set Filter MeasureTheory
-open scoped Topology ContDiff
-open Asymptotics
-open Asymptotics
-open Asymptotics
-open scoped Classical
-open scoped ContDiff
-open Topology
-open scoped Convolution ContDiff Pointwise
-end LargePrimeGaps
-end OAI
 end
 section
-namespace OAI
-namespace LargePrimeGaps
-open Filter
-open Set Filter MeasureTheory
-open scoped Topology ContDiff
-open Asymptotics
-open Asymptotics
-open Asymptotics
-open scoped Classical
-open scoped ContDiff
-open Topology
-open scoped Convolution ContDiff Pointwise
-end LargePrimeGaps
-end OAI
 end
 section
-namespace OAI
-namespace LargePrimeGaps
-open Filter
-open Set Filter MeasureTheory
-open scoped Topology ContDiff
-open Asymptotics
-open Asymptotics
-open Asymptotics
-open scoped Classical
-open scoped ContDiff
-open Topology
-open scoped Convolution ContDiff Pointwise
-end LargePrimeGaps
-end OAI
 end
 section
-namespace OAI
-namespace LargePrimeGaps
-open Filter
-open Set Filter MeasureTheory
-open scoped Topology ContDiff
-open Asymptotics
-open Asymptotics
-open Asymptotics
-open scoped Classical
-open scoped ContDiff
-open Topology
-open scoped Convolution ContDiff Pointwise
-end LargePrimeGaps
-end OAI
 end
 section
-namespace OAI
-namespace LargePrimeGaps
-open Filter
-open Set Filter MeasureTheory
-open scoped Topology ContDiff
-open Asymptotics
-open Asymptotics
-open Asymptotics
-open scoped Classical
-open scoped ContDiff
-open Topology
-open scoped Convolution ContDiff Pointwise
-end LargePrimeGaps
-end OAI
 end
 section
-namespace OAI
-namespace LargePrimeGaps
-open Filter
-open Set Filter MeasureTheory
-open scoped Topology ContDiff
-open Asymptotics
-open Asymptotics
-open Asymptotics
-open scoped Classical
-open scoped ContDiff
-open Topology
-open scoped Convolution ContDiff Pointwise
-end LargePrimeGaps
-end OAI
 end
 section
-namespace OAI
-namespace LargePrimeGaps
-open Filter
-open Set Filter MeasureTheory
-open scoped Topology ContDiff
-open Asymptotics
-open Asymptotics
-open Asymptotics
-open scoped Classical
-open scoped ContDiff
-open Topology
-open scoped Convolution ContDiff Pointwise
-end LargePrimeGaps
-end OAI
 end
 section
-namespace OAI
-namespace LargePrimeGaps
-open Filter
-open Set Filter MeasureTheory
-open scoped Topology ContDiff
-open Asymptotics
-open Asymptotics
-open Asymptotics
-open scoped Classical
-open scoped ContDiff
-open Topology
-open scoped Convolution ContDiff Pointwise
-end LargePrimeGaps
-end OAI
 end
 section
-namespace OAI
-namespace LargePrimeGaps
-open Filter
-open Set Filter MeasureTheory
-open scoped Topology ContDiff
-open Asymptotics
-open Asymptotics
-open Asymptotics
-open scoped Classical
-open scoped ContDiff
-open Topology
-open scoped Convolution ContDiff Pointwise
-end LargePrimeGaps
-end OAI
 end
 section
-namespace OAI
-namespace LargePrimeGaps
-open Filter
-open Set Filter MeasureTheory
-open scoped Topology ContDiff
-open Asymptotics
-open Asymptotics
-open Asymptotics
-open scoped Classical
-open scoped ContDiff
-open Topology
-open scoped Convolution ContDiff Pointwise
-end LargePrimeGaps
-end OAI
 end
 section
-namespace OAI
-namespace LargePrimeGaps
-open Filter
-open Set Filter MeasureTheory
-open scoped Topology ContDiff
-open Asymptotics
-open Asymptotics
-open Asymptotics
-open scoped Classical
-open scoped ContDiff
-open Topology
-open scoped Convolution ContDiff Pointwise
-end LargePrimeGaps
-end OAI
 end
 section
-namespace OAI
-namespace LargePrimeGaps
-open Filter
-open Set Filter MeasureTheory
-open scoped Topology ContDiff
-open Asymptotics
-open Asymptotics
-open Asymptotics
-open scoped Classical
-open scoped ContDiff
-open Topology
-open scoped Convolution ContDiff Pointwise
-open scoped ComplexConjugate
-end LargePrimeGaps
-end OAI
 end
 section
-namespace OAI
-namespace LargePrimeGaps
-open Filter
-open Set Filter MeasureTheory
-open scoped Topology ContDiff
-open Asymptotics
-open Asymptotics
-open Asymptotics
-open scoped Classical
-open scoped ContDiff
-open Topology
-open scoped Convolution ContDiff Pointwise
-open scoped ComplexConjugate
-end LargePrimeGaps
-end OAI
 end
 section
-namespace OAI
-namespace LargePrimeGaps
-open Filter
-open Set Filter MeasureTheory
-open scoped Topology ContDiff
-open Asymptotics
-open Asymptotics
-open Asymptotics
-open scoped Classical
-open scoped ContDiff
-open Topology
-open scoped Convolution ContDiff Pointwise
-open scoped ComplexConjugate
-end LargePrimeGaps
-end OAI
 end
 section
-namespace OAI
-namespace LargePrimeGaps
-open Filter
-open Set Filter MeasureTheory
-open scoped Topology ContDiff
-open Asymptotics
-open Asymptotics
-open Asymptotics
-open scoped Classical
-open scoped ContDiff
-open Topology
-open scoped Convolution ContDiff Pointwise
-open scoped ComplexConjugate
-end LargePrimeGaps
-end OAI
 end
 section
-namespace OAI
-namespace LargePrimeGaps
-open Filter
-open Set Filter MeasureTheory
-open scoped Topology ContDiff
-open Asymptotics
-open Asymptotics
-open Asymptotics
-open scoped Classical
-open scoped ContDiff
-open Topology
-open scoped Convolution ContDiff Pointwise
-open scoped ComplexConjugate
-end LargePrimeGaps
-end OAI
 end
 section
-namespace OAI
-namespace LargePrimeGaps
-open Filter
-open Set Filter MeasureTheory
-open scoped Topology ContDiff
-open Asymptotics
-open Asymptotics
-open Asymptotics
-open scoped Classical
-open scoped ContDiff
-open Topology
-open scoped Convolution ContDiff Pointwise
-open scoped ComplexConjugate
-open Filter Topology
-end LargePrimeGaps
-end OAI
 end
 section
-namespace OAI
-namespace LargePrimeGaps
-open Filter
-open Set Filter MeasureTheory
-open scoped Topology ContDiff
-open Asymptotics
-open Asymptotics
-open Asymptotics
-open scoped Classical
-open scoped ContDiff
-open Topology
-open scoped Convolution ContDiff Pointwise
-open scoped ComplexConjugate
-open Filter Topology
-open Complex Filter Topology
-end LargePrimeGaps
-end OAI
 end
 section
-namespace OAI
-namespace LargePrimeGaps
-open Filter
-open Set Filter MeasureTheory
-open scoped Topology ContDiff
-open Asymptotics
-open Asymptotics
-open Asymptotics
-open scoped Classical
-open scoped ContDiff
-open Topology
-open scoped Convolution ContDiff Pointwise
-open scoped ComplexConjugate
-open Filter Topology
-open Complex Filter Topology
-open Complex Filter Topology Set MeasureTheory Asymptotics
-open Finset
-end LargePrimeGaps
-end OAI
 end
 section
-namespace OAI
-namespace LargePrimeGaps
-open Filter
-open Set Filter MeasureTheory
-open scoped Topology ContDiff
-open Asymptotics
-open Asymptotics
-open Asymptotics
-open scoped Classical
-open scoped ContDiff
-open Topology
-open scoped Convolution ContDiff Pointwise
-open scoped ComplexConjugate
-open Filter Topology
-open Complex Filter Topology
-open Complex Filter Topology Set MeasureTheory Asymptotics
-open Finset
-open Complex Filter Topology Finset
-open Complex Filter Topology Finset Set MeasureTheory
-open Complex Finset ArithmeticFunction
-open scoped ComplexOrder
-end LargePrimeGaps
-end OAI
 end
 section
 namespace OAI
@@ -1991,66 +1578,14 @@ end LargePrimeGaps
 end OAI
 end
 section
-namespace OAI
-namespace LargePrimeGaps
-open Complex Filter Topology
-end LargePrimeGaps
-end OAI
 end
 section
-namespace OAI
-namespace LargePrimeGaps
-open Complex Filter Topology
-end LargePrimeGaps
-end OAI
 end
 section
-namespace OAI
-namespace LargePrimeGaps
-open Complex Real Set MeasureTheory Filter Topology
-open Complex Filter Topology
-open Complex Filter Topology MeasureTheory
-open scoped FourierTransform
-open Complex Real Set MeasureTheory Filter Topology
-open Complex Real Set MeasureTheory Filter Topology
-open Complex Real Set MeasureTheory Filter Topology
-open scoped FourierTransform
-end LargePrimeGaps
-end OAI
 end
 section
-namespace OAI
-namespace LargePrimeGaps
-open Complex Real Set MeasureTheory Filter Topology
-open Complex Filter Topology
-open Complex Filter Topology MeasureTheory
-open scoped FourierTransform
-open Complex Real Set MeasureTheory Filter Topology
-open Complex Real Set MeasureTheory Filter Topology
-open Complex Real Set MeasureTheory Filter Topology
-open scoped FourierTransform
-open Complex Real Set MeasureTheory Filter Topology
-open Complex Real Set MeasureTheory Filter Topology
-open Complex Real Set MeasureTheory Filter Topology
-end LargePrimeGaps
-end OAI
 end
 section
-namespace OAI
-namespace LargePrimeGaps
-open Complex Real Set MeasureTheory Filter Topology
-open Complex Filter Topology
-open Complex Filter Topology MeasureTheory
-open scoped FourierTransform
-open Complex Real Set MeasureTheory Filter Topology
-open Complex Real Set MeasureTheory Filter Topology
-open Complex Real Set MeasureTheory Filter Topology
-open scoped FourierTransform
-open Complex Real Set MeasureTheory Filter Topology
-open Complex Real Set MeasureTheory Filter Topology
-open Complex Real Set MeasureTheory Filter Topology
-end LargePrimeGaps
-end OAI
 end
 
 theorem OMA.solution : OMA.R_Erdos5_erdos_5_variants_hildebrand_maier_R2.H2 :=

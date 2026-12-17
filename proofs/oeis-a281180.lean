@@ -1,1010 +1,427 @@
 import OMAStatements.S_oeis_a281180
-import Mathlib
 
-/-!
-# A281180: Bala's totient-square period conjecture
+namespace OMA.Bala
+open Polynomial OMA.S_oeis_a281180
 
-Source of the Lean proof: the-omega-institute/trureturing, file(s)
-D5/S1/Recurrence/Residue/IntegralEGFComposition.lean and
-D5/S1/Recurrence/Periodic/AutonomousDerivationTotientSquarePeriod.lean and
-D5/S1/Recurrence/Residue/QuarticEGFFixedPoint.lean and
-D5/S1/Recurrence/Periodic/BalaA281180TotientSquarePeriod.lean at commit
-2f6852af52bff80c0ef75470fe248a9cc2b8e2b6.
-Copyright the trureturing contributors. Used and adapted under the Apache License, Version 2.0
-(http://www.apache.org/licenses/LICENSE-2.0). Changes: modules concatenated, the ring argument of PowerSeries.derivative made explicit for the pinned Mathlib, imports, options, metadata comments and axiom printouts removed, and a final bridge to the statement added.
--/
+noncomputable def DL (R : Type*) [CommRing R] : R[X] →ₗ[R] R[X] where
+  toFun g := derivative g * (1 + X ^ 2) ^ 2
+  map_add' f g := by simp only [derivative_add, add_mul]
+  map_smul' c g := by simp only [derivative_smul, smul_mul_assoc, RingHom.id_apply]
 
-section
-open PowerSeries Finset
+noncomputable abbrev D : ℤ[X] →ₗ[ℤ] ℤ[X] := DL ℤ
+noncomputable abbrev π (p : ℕ) : ℤ[X] := X ^ p
+abbrev mp (p : ℕ) := Int.castRingHom (ZMod p)
 
-namespace D5.S1.Recurrence.Residue.IntegralEGFComposition
+lemma DL_mul (R : Type*) [CommRing R] (f g : R[X]) :
+    DL R (f * g) = DL R f * g + f * DL R g := by
+  simp only [DL, LinearMap.coe_mk, AddHom.coe_mk, derivative_mul]; ring
 
-/-- Factorial-normalized coefficient of a rational formal power series. -/
-noncomputable def eCoeff (f : PowerSeries ℚ) (n : ℕ) : ℚ := n.factorial * coeff n f
-
-@[simp] theorem eCoeff_zero (f : PowerSeries ℚ) : eCoeff f 0 = constantCoeff f := by
-  simp [eCoeff, coeff_zero_eq_constantCoeff]
-
-@[simp] theorem eCoeff_derivative (f : PowerSeries ℚ) (n : ℕ) :
-    eCoeff (PowerSeries.derivative (R := ℚ) f) n = eCoeff f (n + 1) := by
-  simp [eCoeff, coeff_derivative, Nat.factorial_succ]
-  ring
-
-theorem eCoeff_mul (f g : PowerSeries ℚ) (n : ℕ) :
-    eCoeff (f * g) n =
-      ∑ i ∈ range (n + 1), (n.choose i : ℚ) * eCoeff f i * eCoeff g (n - i) := by
-  rw [eCoeff, coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ
-    (fun i j => coeff i f * coeff j g) n, mul_sum]
-  apply sum_congr rfl
-  intro i hi
-  have h : (n.choose i : ℚ) * i.factorial * (n - i).factorial = n.factorial := by
-    exact_mod_cast Nat.choose_mul_factorial_mul_factorial (mem_range_succ_iff.mp hi)
-  dsimp [eCoeff]
-  rw [← h]
-  ring
-
-@[simp] theorem eCoeff_X_mul (f : PowerSeries ℚ) (n : ℕ) :
-    eCoeff (X * f) (n + 1) = (n + 1 : ℚ) * eCoeff f n := by
-  simp [eCoeff, Nat.factorial_succ, mul_assoc]
-
-@[simp] theorem eCoeff_exp (n : ℕ) : eCoeff (exp ℚ) n = 1 := by
-  simp [eCoeff, coeff_exp, Nat.factorial_ne_zero]
-
-@[simp] theorem eCoeff_X (n : ℕ) : eCoeff (X : PowerSeries ℚ) n = if n = 1 then 1 else 0 := by
-  by_cases h : n = 1 <;> simp [eCoeff, coeff_X, h]
-
-/-- The integral chain-rule recurrence; the inner sequence has implicit constant term zero. -/
-def composition {R : Type*} [CommSemiring R] (f g : ℕ → R) : ℕ → R
-  | 0 => f 0
-  | n + 1 => ∑ i : Fin (n + 1), (n.choose i : R) *
-      composition (fun j => f (j + 1)) g i * g (n - i + 1)
-termination_by n => n
-
-theorem composition_congr {R : Type*} [CommSemiring R] {f f' g g' : ℕ → R}
-    {n : ℕ} (hf : ∀ i ≤ n, f i = f' i) (hg : ∀ i ≤ n, g i = g' i) :
-    composition f g n = composition f' g' n := by
-  induction n using Nat.strong_induction_on generalizing f f' with
-  | h n ih =>
-    cases n with
-    | zero => simpa only [composition] using hf 0 (by omega)
-    | succ n =>
-      simp only [composition]
-      apply sum_congr rfl
-      intro i _
-      rw [ih i i.isLt (fun j hj => hf (j + 1) (by omega))
-        (fun j hj => hg j (by omega)), hg (n - i + 1) (by omega)]
-
-/-- Natural integral EGF coefficients, independent of any congruence assertion. -/
-def Natural (f : PowerSeries ℚ) : Prop := ∀ n, ∃ a : ℕ, eCoeff f n = a
-
-/-- Integral EGF coefficients, allowing subtraction and halving of even coefficients. -/
-def Integral (f : PowerSeries ℚ) : Prop := ∀ n, ∃ a : ℤ, eCoeff f n = a
-
-end D5.S1.Recurrence.Residue.IntegralEGFComposition
-
-end
-
-section
-
-namespace D5.S1.Recurrence.Periodic.AutonomousDerivationTotientSquarePeriod
-open scoped Classical
-
-open Finset
-namespace BalaCharP
-variable {R A : Type*} [CommRing R] [CommRing A] [Algebra R A]
-theorem iterate_leibniz [Module R A] (d : Derivation R A A) (n : ℕ) (f g : A) :
-    d^[n] (f*g) = ∑ k ∈ range (n+1), n.choose k • (d^[n-k] f * d^[k] g) := by
+lemma DL_leibniz (R : Type*) [CommRing R] (n : ℕ) (f g : R[X]) :
+    (DL R ^ n) (f * g) =
+      ∑ k ∈ Finset.range (n + 1), n.choose k • ((DL R ^ (n - k)) f * (DL R ^ k) g) := by
   induction n with
   | zero => simp
   | succ n ih =>
-    calc
-      d^[n+1] (f*g) = d (∑ k ∈ range (n+1), n.choose k • (d^[n-k] f*d^[k] g)) := by
-        rw [Function.iterate_succ_apply', ih]
-      _ = (∑ k ∈ range (n+1), n.choose k • (d^[n-k+1] f*d^[k] g)) +
-          ∑ k ∈ range (n+1), n.choose k • (d^[n-k] f*d^[k+1] g) := by
-        simp only [map_sum, map_nsmul, Derivation.leibniz, smul_eq_mul,
-          Function.iterate_succ_apply', nsmul_add, sum_add_distrib]
-        simp only [mul_comm, add_comm]
-      _ = (∑ k ∈ range (n+1), n.choose (k+1) • (d^[n-k] f*d^[k+1] g)) +
-          1 • (d^[n+1] f*d^[0] g) +
-          ∑ k ∈ range (n+1), n.choose k • (d^[n-k] f*d^[k+1] g) := by
-        congr 1
-        refine (sum_range_succ' _ _).trans (congrArg₂ (·+·) ?_ ?_)
-        · rw [sum_range_succ, Nat.choose_succ_self, zero_smul, add_zero]
-          apply sum_congr rfl
-          intro k hk
-          rw [mem_range] at hk
-          rw [show n - (k+1)+1 = n-k by omega]
-        · rw [Nat.choose_zero_right, Nat.sub_zero]
-      _ = ((∑ k ∈ range (n+1), n.choose k • (d^[n-k] f*d^[k+1] g)) +
-          ∑ k ∈ range (n+1), n.choose (k+1) • (d^[n-k] f*d^[k+1] g)) +
-          1 • (d^[n+1] f*d^[0] g) := by abel
-      _ = (∑ k ∈ range (n+1), (n+1).choose (k+1) •
-          (d^[n+1-(k+1)] f*d^[k+1] g)) + 1 • (d^[n+1] f*d^[0] g) := by
-        simp_rw [Nat.choose_succ_succ, Nat.add_sub_add_right, add_smul, sum_add_distrib]
-      _ = ∑ k ∈ range (n+1+1), (n+1).choose k •
-          (d^[n+1-k] f*d^[k] g) := by
-        rw [sum_range_succ' _ (n+1), Nat.choose_zero_right, Nat.sub_zero]
-private theorem iterate_prime_leibniz {p : ℕ} [CharP A p] (hp : p.Prime)
-    (d : Derivation R A A) (f g : A) :
-    d^[p] (f*g) = d^[p] f * g + f * d^[p] g := by
-  rw [iterate_leibniz, sum_range_succ]
-  have hmid : (∑ k ∈ range p, p.choose k • (d^[p-k] f*d^[k] g)) = d^[p] f*g := by
-    rw [sum_eq_single 0]
-    · simp
-    · intro k hk hk0
-      have hz : (p.choose k : A) = 0 :=
-        (CharP.cast_eq_zero_iff A p _).mpr (hp.dvd_choose_self hk0 (mem_range.mp hk))
-      simp [nsmul_eq_mul,hz]
-    · simp [hp.pos]
-  rw [hmid]
-  simp
-private noncomputable def primeIterate {p : ℕ} [CharP A p] (hp : p.Prime)
-    (d : Derivation R A A) : Derivation R A A where
-  toLinearMap := d.toLinearMap ^ p
-  map_one_eq_zero' := by
-    simp only [Module.End.pow_apply, Derivation.coeFn_coe]
-    change d^[p] 1 = 0
-    obtain ⟨m, hm⟩ := Nat.exists_eq_succ_of_ne_zero hp.ne_zero
-    rw [hm, Function.iterate_succ_apply, Derivation.map_one_eq_zero]
-    simp only [iterate_map_zero]
-  leibniz' f g := by
-    simp only [Module.End.pow_apply, Derivation.coeFn_coe]
-    change d^[p] (f*g) = _
-    rw [iterate_prime_leibniz hp]
-    simp [smul_eq_mul,add_comm,mul_comm]
-private theorem primeIterate_apply {p : ℕ} [CharP A p] (hp : p.Prime)
-    (d : Derivation R A A) (f : A) : primeIterate hp d f = d^[p] f := by
-  exact Module.End.pow_apply d.toLinearMap p f
-private theorem restricted_power_scalar {p : ℕ} [CharP A p] (hp : p.Prime)
-    (y : A) (d d0 : Derivation R A A)
-    (hext : ∀ d e : Derivation R A A, d y = e y → d = e)
-    (hd0 : d0 y = 1)
-    (hker : ∀ f : A, d0 f = 0 → ∃ a : R, f = algebraMap R A a)
-    (hu : IsUnit (d y)) :
-    ∃ a : R, primeIterate hp d = a • d := by
-  obtain ⟨u,hu⟩ := hu
-  let e := primeIterate hp d
-  let B : A := (↑u⁻¹ : A) * e y
-  have he : e = B • d := by
-    apply hext
-    simp [B,Derivation.smul_apply,smul_eq_mul,←hu,mul_comm,mul_left_comm]
-  have hd : d = d y • d0 := by
-    apply hext
-    simp [Derivation.smul_apply,hd0,smul_eq_mul]
-  have hcomm : d (e y) = e (d y) := by
-    dsimp [e]
-    rw [primeIterate_apply,primeIterate_apply]
-    exact (Function.iterate_succ_apply' (⇑d) p y).symm.trans
-      (Function.iterate_succ_apply (⇑d) p y)
-  have hB : d B = 0 := by
-    rw [he,Derivation.smul_apply,Derivation.smul_apply,smul_eq_mul,
-      smul_eq_mul,Derivation.leibniz,smul_eq_mul,smul_eq_mul] at hcomm
-    have hz : d y * d B = 0 := add_eq_left.mp hcomm
-    apply u.isUnit.mul_left_cancel
-    simpa [hu] using hz
-  have hB0 : d0 B = 0 := by
-    have hz : d y * d0 B = 0 := by
-      have hh := congrArg (fun D : Derivation R A A => D B) hd
-      simpa only [hB,Derivation.smul_apply,smul_eq_mul] using hh.symm
-    apply u.isUnit.mul_left_cancel
-    simpa [hu] using hz
-  obtain ⟨a,ha⟩ := hker B hB0
-  refine ⟨a, ?_⟩
-  rw [show primeIterate hp d = e by rfl,he,ha]
-  ext f
-  simp [Derivation.smul_apply,Algebra.smul_def]
-end BalaCharP
-open Polynomial
-namespace BalaJets
-noncomputable section
-variable {R : Type*} [CommRing R]
-theorem root_pow_zero (L : ℕ) : (AdjoinRoot.root (X^L : Polynomial R))^L = 0 := by
-  rw [← AdjoinRoot.mk_X, ← map_pow]
-  exact AdjoinRoot.mk_self
-private theorem jet_derivation_stable (L : ℕ) (hL : (L:R) = 0) (P f : Polynomial R)
-    (hf : AdjoinRoot.mk (X^L : Polynomial R) f = 0) :
-    AdjoinRoot.mk (X^L : Polynomial R) (Polynomial.mkDerivation R P f) = 0 := by
-  apply AdjoinRoot.mk_eq_zero.mpr
-  obtain ⟨g,rfl⟩ := AdjoinRoot.mk_eq_zero.mp hf
-  simp only [Polynomial.mkDerivation_apply, smul_eq_mul, derivative_mul,
-    derivative_X_pow, hL, C_0, zero_mul, zero_add]
-  exact dvd_mul_right _ _ |>.mul_right _
-theorem existsJetDerivation (L : ℕ) (hL : (L:R) = 0) (P : Polynomial R) :
-    ∃ d : Derivation R (AdjoinRoot (X^L : Polynomial R)) (AdjoinRoot (X^L : Polynomial R)),
-      ∀ f : Polynomial R, d (AdjoinRoot.mk (X^L : Polynomial R) f) =
-        AdjoinRoot.mk (X^L : Polynomial R) (f.derivative * P) := by
-  refine ⟨Derivation.liftOfSurjective (f := AdjoinRoot.mkₐ (X^L : Polynomial R))
-    AdjoinRoot.mk_surjective (jet_derivation_stable L hL P), ?_⟩
-  intro f
-  exact Derivation.liftOfSurjective_apply
-    (f := AdjoinRoot.mkₐ (X^L : Polynomial R)) AdjoinRoot.mk_surjective
-    (jet_derivation_stable L hL P) f
-noncomputable def jetDerivation (L : ℕ) (hL : (L:R) = 0) (P : Polynomial R) :
-    Derivation R (AdjoinRoot (Polynomial.X ^ L : Polynomial R)) (AdjoinRoot (Polynomial.X ^ L : Polynomial R)) :=
-  Classical.choose (existsJetDerivation L hL P)
-private theorem jetDerivation_mk (L : ℕ) (hL : (L:R) = 0) (P f : Polynomial R) :
-    jetDerivation L hL P (AdjoinRoot.mk (X^L : Polynomial R) f) =
-      AdjoinRoot.mk (X^L : Polynomial R) (f.derivative * P) := by
-  exact Classical.choose_spec (existsJetDerivation L hL P) f
-theorem jetDerivation_root (L : ℕ) (hL : (L:R) = 0) (P : Polynomial R) :
-    jetDerivation L hL P (AdjoinRoot.root (X^L : Polynomial R)) =
-      AdjoinRoot.mk (X^L : Polynomial R) P := by
-  rw [← AdjoinRoot.mk_X, jetDerivation_mk, derivative_X, one_mul]
-private theorem jet_derivation_ext (L : ℕ)
-    {d e : Derivation R (AdjoinRoot (Polynomial.X ^ L : Polynomial R)) (AdjoinRoot (Polynomial.X ^ L : Polynomial R))}
-    (h : d (AdjoinRoot.root (X^L : Polynomial R)) = e (AdjoinRoot.root (X^L : Polynomial R))) :
-    d = e := by
-  exact Derivation.ext_of_adjoin_eq_top _ AdjoinRoot.adjoinRoot_eq_top (Set.eqOn_singleton.2 h)
-private theorem jet_unit_of_constant_one (L : ℕ) (P : Polynomial R) (hP : P.coeff 0 = 1) :
-    IsUnit (AdjoinRoot.mk (X^L : Polynomial R) P) := by
-  have hd : (X : Polynomial R) ∣ P-1 := by
-    rw [X_dvd_iff]
-    simp [hP]
-  obtain ⟨Q,hQ⟩ := hd
-  have he : AdjoinRoot.mk (X^L : Polynomial R) P =
-      1 + AdjoinRoot.root (X^L : Polynomial R) * AdjoinRoot.mk (X^L : Polynomial R) Q := by
-    have h := congrArg (AdjoinRoot.mk (X^L : Polynomial R)) hQ
-    simpa [map_sub, map_mul, AdjoinRoot.mk_X, sub_eq_iff_eq_add, add_comm] using h
-  rw [he]
-  apply IsNilpotent.isUnit_one_add
-  refine ⟨L, ?_⟩
-  rw [mul_pow, root_pow_zero, zero_mul]
-section CharP
-variable [IsDomain R] {p : ℕ} [CharP R p]
-private theorem polynomial_constant_of_derivative_zero (hp : p.Prime) (f : Polynomial R)
-    (hdeg : f.natDegree < p) (hd : f.derivative = 0) : f = C (f.coeff 0) := by
-  have he := Polynomial.expand_contract p hd hp.ne_zero
-  have hmul : (contract p f).natDegree * p < p := by
-    rw [← Polynomial.natDegree_expand, he]
-    exact hdeg
-  have hc0 : (contract p f).natDegree = 0 := by
-    by_contra hn
-    have hle : p ≤ (contract p f).natDegree * p := by
-      simpa only [one_mul] using
-        Nat.mul_le_mul_right p (Nat.one_le_iff_ne_zero.mpr hn)
-    omega
-  calc
-    f = expand R p (contract p f) := he.symm
-    _ = expand R p (C ((contract p f).coeff 0)) :=
-      congrArg (expand R p) (eq_C_of_natDegree_eq_zero hc0)
-    _ = C (f.coeff 0) := by simp [coeff_contract hp.ne_zero]
+    rw [pow_succ' (DL R), Module.End.mul_apply, ih, map_sum]
+    simp_rw [map_nsmul, DL_mul, ← Module.End.mul_apply, ← pow_succ' (DL R), smul_add,
+      Finset.sum_add_distrib]
+    rw [Finset.sum_range_succ' _ n, Finset.sum_range_succ' _ (n + 1)]
+    simp only [Nat.choose_zero_right, one_smul, Nat.sub_zero, Nat.choose_succ_succ,
+      Nat.succ_sub_succ, add_smul, Finset.sum_add_distrib]
+    rw [Finset.sum_range_succ (fun k => n.choose (k + 1) • _) n]
+    simp only [Nat.choose_succ_self, zero_smul, add_zero]
+    rw [Finset.sum_congr rfl fun k hk => by
+      rw [show n - (k + 1) + 1 = n - k by have := Finset.mem_range.mp hk; omega]]
+    abel
 
-private theorem jet_derivative_kernel (hp : p.Prime) (f : AdjoinRoot (Polynomial.X ^ p : Polynomial R))
-    (hf : jetDerivation p (CharP.cast_eq_zero R p) 1 f = 0) :
-    ∃ a : R, f = algebraMap R (AdjoinRoot (Polynomial.X ^ p : Polynomial R)) a := by
-  let g := AdjoinRoot.modByMonicHom (monic_X_pow p : (X^p : Polynomial R).Monic) f
-  have hmk : AdjoinRoot.mk (X^p : Polynomial R) g = f := AdjoinRoot.mk_leftInverse _ f
-  have hdeg : g.natDegree < p := by
-    obtain ⟨g0,hg0⟩ := AdjoinRoot.mk_surjective f
-    dsimp [g]
-    rw [← hg0, AdjoinRoot.modByMonicHom_mk]
-    simpa using natDegree_modByMonic_lt g0 (monic_X_pow p)
-      (by
-        intro he
-        have hh := congrArg natDegree he
-        simp only [natDegree_X_pow,natDegree_one] at hh
-        exact hp.ne_zero hh)
-  have hd0 : AdjoinRoot.mk (X^p : Polynomial R) g.derivative = 0 := by
-    have h := jetDerivation_mk p (CharP.cast_eq_zero R p) (1 : Polynomial R) g
-    rw [hmk, hf, mul_one] at h
-    exact h.symm
-  have hd : g.derivative = 0 := by
-    by_contra hn
-    exact AdjoinRoot.mk_ne_zero_of_natDegree_lt (monic_X_pow p) hn
-      (by simpa using lt_of_le_of_lt ((natDegree_derivative_le g).trans (Nat.sub_le _ _)) hdeg) hd0
-  refine ⟨g.coeff 0, ?_⟩
-  rw [← hmk, polynomial_constant_of_derivative_zero hp g hdeg hd]
-  simp only [coeff_C,ite_true]
-  rfl
-end CharP
-end
-end BalaJets
-namespace BalaScalarAnnihilator
-variable {R : Type*} [Ring R] {p : ℕ} [Fact p.Prime] [Algebra (ZMod p) R]
-private theorem power_progression (A : R) (c : ZMod p)
-    (h : A^p = c • A) (j : ℕ) :
-    A^(1+j*(p-1)) = c^j • A := by
-  have hp : 1 ≤ p := (Fact.out : p.Prime).one_lt.le
+noncomputable def flow (f : ℤ[X]) : PowerSeries ℚ :=
+  PowerSeries.mk fun n => (((D ^ n) f).coeff 0 : ℚ) / n.factorial
+
+lemma eCoeff_flow (f : ℤ[X]) (n : ℕ) : eCoeff (flow f) n = (((D ^ n) f).coeff 0 : ℚ) := by
+  simp only [eCoeff, flow, PowerSeries.coeff_mk]
+  exact mul_div_cancel₀ _ (by exact_mod_cast n.factorial_ne_zero)
+
+lemma flow_one : flow 1 = 1 := by
+  ext n
+  cases n with
+  | zero => simp [flow]
+  | succ n =>
+    simp [flow, PowerSeries.coeff_one, pow_succ, Module.End.mul_apply,
+      show D 1 = 0 by simp [D, DL]]
+
+lemma flow_add (f g : ℤ[X]) : flow (f + g) = flow f + flow g := by
+  ext n; simp [flow, map_add, add_div]
+
+lemma flow_mul (f g : ℤ[X]) : flow (f * g) = flow f * flow g := by
+  ext n
+  have h1 : (((D ^ n) (f * g)).coeff 0 : ℚ) =
+      ∑ k ∈ Finset.range (n + 1),
+        (n.choose k : ℚ) * (((D ^ k) f).coeff 0 : ℚ) * (((D ^ (n - k)) g).coeff 0 : ℚ) := by
+    rw [mul_comm f g, DL_leibniz]
+    simp only [← constantCoeff_apply, map_sum, map_mul, nsmul_eq_mul, map_natCast,
+      Int.cast_sum, Int.cast_mul, Int.cast_natCast]
+    refine Finset.sum_congr rfl fun _ _ => by ring
+  rw [PowerSeries.coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ
+    (fun i j => PowerSeries.coeff i (flow f) * PowerSeries.coeff j (flow g)), flow,
+    PowerSeries.coeff_mk, h1, Finset.sum_div]
+  refine Finset.sum_congr rfl fun k hk => ?_
+  have hle : k ≤ n := Finset.mem_range_succ_iff.mp hk
+  have hfac : (n.choose k : ℚ) * k.factorial * (n - k).factorial = n.factorial := by
+    exact_mod_cast Nat.choose_mul_factorial_mul_factorial hle
+  have hch : (n.choose k : ℚ) ≠ 0 := by exact_mod_cast (Nat.choose_pos hle).ne'
+  have hkf : (k.factorial : ℚ) ≠ 0 := by exact_mod_cast k.factorial_ne_zero
+  have hnkf : ((n - k).factorial : ℚ) ≠ 0 := by exact_mod_cast (n - k).factorial_ne_zero
+  simp only [flow, PowerSeries.coeff_mk]
+  rw [← hfac]; field_simp
+
+lemma flow_deriv (f : ℤ[X]) : PowerSeries.derivative ℚ (flow f) = flow (D f) := by
+  ext n
+  simp only [PowerSeries.coeff_derivative, flow, PowerSeries.coeff_mk, pow_succ,
+    Module.End.mul_apply, Nat.factorial_succ, Nat.cast_mul, Nat.cast_add, Nat.cast_one]
+  have h1 : (n : ℚ) + 1 ≠ 0 := by positivity
+  have h2 : (n.factorial : ℚ) ≠ 0 := by exact_mod_cast n.factorial_ne_zero
+  field_simp
+
+lemma map_DL (p : ℕ) (g : ℤ[X]) : (D g).map (mp p) = DL (ZMod p) (g.map (mp p)) := by
+  simp [D, DL, derivative_map]
+
+lemma map_DL_pow (p n : ℕ) (g : ℤ[X]) :
+    ((D ^ n) g).map (mp p) = (DL (ZMod p) ^ n) (g.map (mp p)) := by
+  induction n with
+  | zero => simp
+  | succ n ih => rw [pow_succ', pow_succ', Module.End.mul_apply, Module.End.mul_apply, map_DL, ih]
+
+lemma Ep_mul {p : ℕ} (hp : p.Prime) (f g : (ZMod p)[X]) :
+    (DL (ZMod p) ^ p) (f * g) = (DL (ZMod p) ^ p) f * g + f * (DL (ZMod p) ^ p) g := by
+  have hp0 : ((p : ℕ) : (ZMod p)[X]) = 0 := by
+    rw [← map_natCast C, ZMod.natCast_self, map_zero]
+  rw [DL_leibniz, Finset.sum_eq_add_of_mem 0 p (Finset.mem_range.2 (Nat.succ_pos p))
+      (Finset.mem_range.2 (Nat.lt_succ_self p)) hp.pos.ne]
+  · simp
+  · intro c hc hc2
+    obtain ⟨d, hd⟩ := hp.dvd_choose_self hc2.1 (by have := Finset.mem_range.1 hc; omega)
+    rw [nsmul_eq_mul, hd, Nat.cast_mul, hp0, zero_mul, zero_mul]
+
+lemma Ep_eq {p : ℕ} (hp : p.Prime) (f : (ZMod p)[X]) :
+    (DL (ZMod p) ^ p) f = derivative f * (DL (ZMod p) ^ p) X := by
+  have h1 : (DL (ZMod p) ^ p) 1 = 0 := by
+    have h0 : (DL (ZMod p) ^ (p - 1 + 1)) 1 = 0 := by
+      rw [pow_succ, Module.End.mul_apply, show DL (ZMod p) 1 = 0 by simp [DL], map_zero]
+    rwa [Nat.sub_add_cancel hp.pos] at h0
+  induction f using Polynomial.induction_on with
+  | C a =>
+    rw [derivative_C, zero_mul, show C a = a • (1 : (ZMod p)[X]) by simp [smul_eq_C_mul],
+      map_smul, h1, smul_zero]
+  | add f g hf hg => rw [map_add, hf, hg, derivative_add, add_mul]
+  | monomial n a ih =>
+    rw [pow_succ, ← mul_assoc, Ep_mul hp, ih, derivative_mul (f := C a * X ^ n) (g := X),
+      derivative_X, mul_one]; ring
+
+lemma key_mod {p : ℕ} (hp : p.Prime) (f : (ZMod p)[X]) :
+    (X ^ p : (ZMod p)[X]) ∣
+      (DL (ZMod p) ^ p) f - C (((DL (ZMod p) ^ p) X).coeff 0) * DL (ZMod p) f := by
+  have := Fact.mk hp
+  set P : (ZMod p)[X] := (1 + X ^ 2) ^ 2
+  set E := DL (ZMod p) ^ p
+  set Q : (ZMod p)[X] := E X - C ((E X).coeff 0) * P
+  have hP0 : P.coeff 0 = 1 := by simp [P, coeff_zero_eq_eval_zero]
+  have hcomm : derivative (E X) * P = derivative P * E X := by
+    have h1 : DL (ZMod p) (E X) = E (DL (ZMod p) X) := by
+      rw [← Module.End.mul_apply, ← Module.End.mul_apply, ← pow_succ', ← pow_succ]
+    rw [show DL (ZMod p) X = P by simp [DL, P]] at h1
+    rw [Ep_eq hp P] at h1
+    exact h1
+  have hQ : derivative Q * P = derivative P * Q := by
+    simp only [Q, derivative_sub, derivative_C_mul]
+    linear_combination hcomm
+  have hQ0 : ∀ k < p, Q.coeff k = 0 := by
+    intro k
+    induction k using Nat.strong_induction_on with
+    | h k ih =>
+      intro hkp
+      cases k with
+      | zero => simp [Q, hP0]
+      | succ m =>
+        have hc := congrArg (coeff · m) hQ
+        have hrhs : (derivative P * Q).coeff m = 0 := by
+          rw [coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ
+            (fun i j => (derivative P).coeff i * Q.coeff j)]
+          exact Finset.sum_eq_zero fun i hi => by
+            have := Finset.mem_range.1 hi
+            rw [ih (m - i) (by omega) (by omega), mul_zero]
+        have hlhs : (derivative Q * P).coeff m = ((m + 1 : ℕ) : ZMod p) * Q.coeff (m + 1) := by
+          rw [coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ
+            (fun i j => (derivative Q).coeff i * P.coeff j), Finset.sum_eq_single m]
+          · rw [Nat.sub_self, coeff_derivative, hP0, mul_one]; push_cast; ring
+          · intro i hi hne
+            have := Finset.mem_range.1 hi
+            rw [coeff_derivative, ih (i + 1) (by omega) (by omega), zero_mul, zero_mul]
+          · intro hm; exact absurd (Finset.mem_range.2 (Nat.lt_succ_self m)) hm
+        rw [hlhs, hrhs] at hc
+        have hnz : ((m + 1 : ℕ) : ZMod p) ≠ 0 := by
+          rw [Ne, ZMod.natCast_eq_zero_iff]
+          exact Nat.not_dvd_of_pos_of_lt (Nat.succ_pos m) hkp
+        exact (mul_eq_zero.mp hc).resolve_left hnz
+  rw [show E f - C ((E X).coeff 0) * DL (ZMod p) f = derivative f * Q by
+    rw [Ep_eq hp]
+    change derivative f * E X - C ((E X).coeff 0) * (derivative f * P) = _
+    simp only [Q]; ring]
+  exact dvd_mul_of_dvd_right (X_pow_dvd_iff.2 hQ0) _
+
+inductive J (p : ℕ) : ℕ → ℤ[X] → Prop
+  | top (f) : J p 0 f
+  | mk {m u v} : J p (m - 1) u → J p m v → J p (m + 1) (C (p : ℤ) * u + π p * v)
+
+lemma J_zero {p : ℕ} : ∀ m, J p m 0
+  | 0 => J.top 0
+  | m + 1 => by simpa using J.mk (J_zero (m - 1)) (J_zero m)
+
+lemma J_add {p : ℕ} : ∀ {m f g}, J p m f → J p m g → J p m (f + g)
+  | _, _, _, J.top _, _ => J.top _
+  | _, _, _, J.mk hu1 hv1, J.mk hu2 hv2 => by
+    convert J.mk (J_add hu1 hu2) (J_add hv1 hv2) using 1; ring
+
+lemma J_mul {p : ℕ} (g : ℤ[X]) : ∀ {m f}, J p m f → J p m (g * f)
+  | _, _, J.top _ => J.top _
+  | _, _, J.mk hu hv => by convert J.mk (J_mul g hu) (J_mul g hv) using 1; ring
+
+lemma J_sub {p m : ℕ} {f g : ℤ[X]} (hf : J p m f) (hg : J p m g) : J p m (f - g) := by
+  rw [sub_eq_add_neg, ← neg_one_mul]; exact J_add hf (J_mul (-1) hg)
+
+lemma J_C {p m : ℕ} {u : ℤ[X]} (hu : J p (m - 1) u) : J p (m + 1) (C (p : ℤ) * u) := by
+  simpa using J.mk hu (J_zero m)
+
+lemma J_pi {p m : ℕ} {v : ℤ[X]} (hv : J p m v) : J p (m + 1) (π p * v) := by
+  simpa using J.mk (J_zero (m - 1)) hv
+
+lemma J_step {p : ℕ} : ∀ {k f}, J p (k + 1) f → J p k f
+  | 0, _, _ => J.top _
+  | k + 1, _, J.mk hu hv =>
+    J_add (J_C (by cases k with | zero => exact J.top _ | succ k => exact J_step hu))
+      (J_pi (J_step hv))
+
+lemma J_anti {p m n : ℕ} {f : ℤ[X]} (hmn : m ≤ n) (hf : J p n f) : J p m f := by
+  induction hmn with | refl => exact hf | step _ ih => exact ih (J_step hf)
+
+lemma J_C_pow {p m v : ℕ} {f : ℤ[X]} (hf : J p m f) : J p (2 * v + m) (C ((p : ℤ) ^ v) * f) := by
+  induction v with
+  | zero => simpa using hf
+  | succ v ih =>
+    rw [show 2 * (v + 1) + m = (2 * v + m + 1) + 1 by omega, pow_succ', C_mul, mul_assoc]
+    exact J_C (by simpa using ih)
+
+lemma J_coeff_zero {p : ℕ} (hp : 0 < p) : ∀ {m f}, J p m f → (p : ℤ) ^ ((m + 1) / 2) ∣ f.coeff 0
+  | _, _, J.top _ => by simp
+  | m + 1, _, J.mk hu _ => by
+    have hpi : (π p).coeff 0 = 0 := by simp [π, coeff_X_pow, hp.ne]
+    rw [coeff_add, coeff_C_mul, mul_coeff_zero, hpi, zero_mul, add_zero,
+      show (m + 1 + 1) / 2 = (m - 1 + 1) / 2 + 1 by omega, pow_succ']
+    exact mul_dvd_mul_left _ (J_coeff_zero hp hu)
+
+lemma J_one_of_map_dvd {p : ℕ} {f : ℤ[X]} (h : (X ^ p : (ZMod p)[X]) ∣ f.map (mp p)) :
+    J p 1 f := by
+  obtain ⟨q, hq⟩ := h
+  obtain ⟨Q, rfl⟩ := Polynomial.map_surjective (mp p) ZMod.intCast_surjective q
+  have h0 : (f - π p * Q).map (mp p) = 0 := by simp [π, hq]
+  obtain ⟨a, ha⟩ : C (p : ℤ) ∣ f - π p * Q := (C_dvd_iff_dvd_coeff _ _).2 fun i =>
+    (ZMod.intCast_zmod_eq_zero_iff_dvd _ _).1
+      (by simpa only [coeff_map, coeff_zero, eq_intCast] using congrArg (coeff · i) h0)
+  exact (show f = C (p : ℤ) * a + π p * Q by linear_combination ha) ▸ J.mk (J.top a) (J.top Q)
+
+lemma der_pi (p : ℕ) : derivative (π p) = C (p : ℤ) * X ^ (p - 1) := by simp [π, derivative_X_pow]
+
+lemma J_der {p : ℕ} : ∀ {m f}, J p m f → J p m (derivative f)
+  | _, _, J.top _ => J.top _
+  | m + 1, _, J.mk hu hv => by
+    rw [derivative_add, derivative_C_mul, derivative_mul, der_pi, mul_assoc]
+    exact J_add (J_C (J_der hu))
+      (J_add (J_C (J_mul _ (J_anti (Nat.sub_le m 1) hv))) (J_pi (J_der hv)))
+
+lemma J_DL {p m : ℕ} {f : ℤ[X]} (hf : J p m f) : J p m (D f) := by
+  rw [show D f = (1 + X ^ 2) ^ 2 * derivative f by change derivative f * _ = _; ring]
+  exact J_mul _ (J_der hf)
+
+lemma J_DL_pow {p m : ℕ} (n : ℕ) {f : ℤ[X]} (hf : J p m f) : J p m ((D ^ n) f) := by
+  induction n with | zero => simpa using hf | succ n ih => rw [pow_succ', Module.End.mul_apply]; exact J_DL ih
+
+lemma J_aeval_DL {p m : ℕ} (q : ℤ[X]) : ∀ {f}, J p m f → J p m (aeval D q f) := by
+  induction q using Polynomial.induction_on with
+  | C a => intro f hf; simp only [aeval_C, Module.algebraMap_end_apply, smul_eq_C_mul]; exact J_mul _ hf
+  | add q1 q2 h1 h2 => intro f hf; simp only [map_add, LinearMap.add_apply]; exact J_add (h1 hf) (h2 hf)
+  | monomial n a ih =>
+    intro f hf; rw [pow_succ, ← mul_assoc, map_mul (aeval D), aeval_X, Module.End.mul_apply]
+    exact ih (J_DL hf)
+
+lemma DL_comm_pi {p m : ℕ} {f : ℤ[X]} (hf : J p m f) : J p (m + 2) (D (π p * f) - π p * D f) := by
+  convert J_C (m := m + 1) (J_mul (X ^ (p - 1) * (1 + X ^ 2) ^ 2) hf) using 1
+  change derivative (π p * f) * (1 + X ^ 2) ^ 2 - π p * (derivative f * (1 + X ^ 2) ^ 2) = _
+  rw [derivative_mul, der_pi]; ring
+
+lemma DL_pow_comm_pi {p : ℕ} (n : ℕ) : ∀ {m f}, J p m f →
+    J p (m + 2) ((D ^ n) (π p * f) - π p * (D ^ n) f) := by
+  induction n with
+  | zero => intro _ _ _; simpa using J_zero _
+  | succ n ih =>
+    intro m f hf
+    have h1 := J_DL (ih hf); rw [map_sub] at h1
+    simpa [pow_succ', Module.End.mul_apply, sub_add_sub_cancel] using
+      J_add h1 (DL_comm_pi (J_DL_pow n hf))
+
+lemma aeval_z (h : ℕ) (lam : ℤ) (f : ℤ[X]) :
+    aeval D (X ^ (h + 1) - C lam * X) f = (D ^ (h + 1)) f - C lam * D f := by
+  simp [smul_eq_C_mul]
+
+lemma aeval_z_J {p h : ℕ} {lam : ℤ}
+    (hz : ∀ g, J p 1 (aeval D (X ^ (h + 1) - C lam * X) g)) :
+    ∀ {m f}, J p m f → J p (m + 1) (aeval D (X ^ (h + 1) - C lam * X) f)
+  | _, _, J.top _ => hz _
+  | m + 1, _, J.mk (u := u) (v := v) hu hv => by
+    rw [map_add, ← smul_eq_C_mul (p : ℤ), map_smul, smul_eq_C_mul]
+    refine J_add (J_C (J_anti (by omega) (aeval_z_J hz hu))) ?_
+    have hcomm := J_sub (DL_pow_comm_pi (h + 1) hv) (J_mul (C lam) (DL_comm_pi hv))
+    convert J_add hcomm (J_pi (aeval_z_J hz hv)) using 1
+    simp only [aeval_z]; ring
+
+noncomputable def seq (n : ℕ) : ℤ := ((D ^ n) X).coeff 0
+
+def EvPer (k M : ℕ) : Prop := ∃ N : ℕ, ∀ n : ℕ, N ≤ n → (k : ℤ) ∣ seq (n + M) - seq n
+
+lemma EvPer_mul {k M : ℕ} (h : EvPer k M) (c : ℕ) : EvPer k (M * c) := by
+  obtain ⟨N, hN⟩ := h; refine ⟨N, ?_⟩
+  induction c with
+  | zero => intro n _; simp
+  | succ c ih =>
+    intro n hn
+    rw [show seq (n + M * (c + 1)) - seq n =
+        (seq (n + M * c + M) - seq (n + M * c)) + (seq (n + M * c) - seq n) by
+        rw [Nat.mul_succ, ← Nat.add_assoc]; ring]
+    exact dvd_add (hN _ (le_trans hn (Nat.le_add_right _ _))) (ih n hn)
+
+lemma pp_period {p e a0 m h : ℕ} {lam : ℤ} (hp : p.Prime) (he : 0 < e) {g c : ℤ[X]}
+    (hz : ∀ f, J p 1 (aeval D (X ^ (h + 1) - C lam * X) f))
+    (hy : X ^ a0 * (X ^ m - 1) = (X ^ (h + 1) - C lam * X) * g + C (p : ℤ) * c) :
+    EvPer (p ^ e) (m * p ^ (2 * e - 2)) := by
+  set y : ℤ[X] := X ^ a0 * (X ^ m - 1)
+  have hy_step : ∀ {k f}, J p k f → J p (k + 1) (aeval D y f) := fun {k f} hf => by
+    rw [show y = _ from hy]
+    simp only [map_add, map_mul, LinearMap.add_apply, Module.End.mul_apply, aeval_C,
+      Module.algebraMap_end_apply, smul_eq_C_mul]
+    exact J_add (aeval_z_J hz (J_aeval_DL g hf))
+      (J_anti (by omega : k + 1 ≤ k + 2) (J_C (m := k + 1) (J_aeval_DL c hf)))
+  have hy_pow : ∀ j f, J p j (aeval D (y ^ j) f) := fun j => by
+    induction j with
+    | zero => intro _; exact J.top _
+    | succ j ih => intro f; rw [pow_succ', map_mul, Module.End.mul_apply]; exact hy_step (ih f)
+  set K := p ^ (2 * e - 2)
+  refine ⟨a0 * K, fun n hn => ?_⟩
+  obtain ⟨d, rfl⟩ := Nat.exists_eq_add_of_le hn
+  have hmem : J p (2 * e - 1) (aeval D (X ^ (a0 * K) * (X ^ (m * K) - 1) : ℤ[X]) ((D ^ d) X)) := by
+    have hbin : (X ^ (m * K) - 1 : ℤ[X]) =
+        ∑ j ∈ Finset.range K, (X ^ m - 1) ^ (j + 1) * ((K.choose (j + 1) : ℕ) : ℤ[X]) := by
+      have h1 := (add_pow (X ^ m - 1 : ℤ[X]) 1 K).symm
+      rw [sub_add_cancel, ← pow_mul, Finset.sum_range_succ'] at h1
+      simp only [one_pow, mul_one, pow_zero, Nat.choose_zero_right, Nat.cast_one] at h1
+      rw [← h1]; ring
+    rw [hbin, Finset.mul_sum, map_sum, LinearMap.sum_apply]
+    refine Finset.sum_induction _ (J p (2 * e - 1)) (fun _ _ => J_add) (J_zero _) fun j hj => ?_
+    have hjn : j + 1 ≤ K := Finset.mem_range.1 hj
+    by_cases hc : K.choose (j + 1) = 0
+    · simpa [hc] using J_zero _
+    · set v := (K.choose (j + 1)).factorization p
+      obtain ⟨q, hq⟩ := Nat.ordProj_dvd (K.choose (j + 1)) p
+      have hbound : 2 * e - 1 ≤ 2 * v + (j + 1) := by
+        by_cases he1 : e = 1
+        · omega
+        · have hK : K = (K - 1) + 1 := by have := pow_pos hp.pos (2 * e - 2); omega
+          have h1 : K ∣ K.choose (j + 1) * (j + 1) := by
+            rw [hK, ← Nat.add_one_mul_choose_eq, ← hK]; exact dvd_mul_right _ _
+          have h2 := (hp.pow_dvd_iff_le_factorization (Nat.mul_ne_zero hc (Nat.succ_ne_zero j))).1 h1
+          rw [Nat.factorization_mul hc (Nat.succ_ne_zero j), Finsupp.coe_add, Pi.add_apply] at h2
+          set w := (j + 1).factorization p
+          have hw : 2 * w ≤ j + 1 :=
+            le_trans (by cases w with | zero => simp | succ w => rw [pow_succ]; have := Nat.lt_two_pow_self (n := w); omega)
+              (le_trans (Nat.pow_le_pow_left hp.two_le w)
+                (Nat.le_of_dvd (Nat.succ_pos j) (Nat.ordProj_dvd (j + 1) p)))
+          omega
+      have hterm : (X : ℤ[X]) ^ (a0 * K) * ((X ^ m - 1) ^ (j + 1) * ((K.choose (j + 1) : ℕ) : ℤ[X])) =
+          C ((p : ℤ) ^ v) * C (q : ℤ) * X ^ (a0 * (K - (j + 1))) * y ^ (j + 1) := by
+        rw [show a0 * K = a0 * (j + 1) + a0 * (K - (j + 1)) by rw [← Nat.mul_add]; congr 1; omega,
+          hq, Nat.cast_mul, Nat.cast_pow]
+        simp only [y, mul_pow, ← pow_mul, pow_add, map_pow, map_natCast]; ring
+      rw [hterm]
+      simp only [map_mul, Module.End.mul_apply, aeval_C, Module.algebraMap_end_apply, smul_eq_C_mul]
+      exact J_anti hbound (J_C_pow (J_mul _ (J_aeval_DL _ (hy_pow (j + 1) _))))
+  have heq : D ^ (a0 * K + d + m * K) - D ^ (a0 * K + d) =
+      aeval D (X ^ (a0 * K) * (X ^ (m * K) - 1) : ℤ[X]) * D ^ d := by
+    rw [map_mul, map_sub, map_pow, map_pow, aeval_X, map_one,
+      show a0 * K + d + m * K = a0 * K + m * K + d by omega, pow_add, pow_add, pow_add]
+    noncomm_ring
+  have hdvd := J_coeff_zero hp.pos hmem
+  rw [show (2 * e - 1 + 1) / 2 = e by omega, ← Module.End.mul_apply, ← heq, LinearMap.sub_apply,
+    coeff_sub] at hdvd
+  exact hdvd
+
+lemma z_dvd (h : ℕ) (lam : ℤ) (j : ℕ) :
+    (X ^ (h + 1) - C lam * X : ℤ[X]) ∣ X ^ (h * j + 1) - (C lam) ^ j * X := by
   induction j with
   | zero => simp
   | succ j ih =>
-    have he : 1+(j+1)*(p-1) = (1+j*(p-1))+(p-1) := by rw [Nat.add_mul,one_mul]; omega
-    rw [he,pow_add,ih,smul_mul_assoc,← pow_succ',Nat.sub_add_cancel hp,h,smul_smul,←pow_succ]
-private theorem local_annihilator (A : R) (c : ZMod p) (h : A^p = c • A) :
-    A^p * (A^((p-1)^2)-1) = 0 := by
-  by_cases hc : c=0
-  · simp [h,hc]
-  · have hperiod : A^((p-1)^2+1) = A := by
-      have hh := power_progression A c h (p-1)
-      simpa [pow_two, Nat.add_comm, ZMod.pow_card_sub_one_eq_one hc] using hh
-    have hp : 1 ≤ p := (Fact.out : p.Prime).one_lt.le
-    calc
-      A^p * (A^((p-1)^2)-1) = A^(p-1)*(A^((p-1)^2+1)-A) := by
-        simp only [mul_sub,mul_one,←pow_add]
-        rw [show p+((p-1)^2) = (p-1)+((p-1)^2+1) by omega,
-          ← pow_succ,show (p-1)+1=p by omega]
-      _ = 0 := by rw [hperiod,sub_self,mul_zero]
-end BalaScalarAnnihilator
-namespace BalaLocalPrime
-open Polynomial BalaCharP BalaJets BalaScalarAnnihilator
-noncomputable section
-variable {p : ℕ} [Fact p.Prime]
-private local instance jetNontrivial : Nontrivial (AdjoinRoot (Polynomial.X ^ p : Polynomial (ZMod p))) :=
-  AdjoinRoot.nontrivial (X^p : Polynomial (ZMod p)) (by simpa using (Fact.out : p.Prime).ne_zero)
-private local instance jetCharP : CharP (AdjoinRoot (Polynomial.X ^ p : Polynomial (ZMod p))) p :=
-  CharP.of_ringHom_of_ne_zero (algebraMap (ZMod p) (AdjoinRoot (Polynomial.X ^ p : Polynomial (ZMod p)))) p
-    (Fact.out : p.Prime).ne_zero
-private theorem jet_restricted_power (P : Polynomial (ZMod p)) (hP : P.coeff 0 = 1) :
-    ∃ a : ZMod p,
-      primeIterate (Fact.out : p.Prime) (jetDerivation p (CharP.cast_eq_zero (ZMod p) p) P) =
-        a • jetDerivation p (CharP.cast_eq_zero (ZMod p) p) P := by
-  apply restricted_power_scalar (Fact.out : p.Prime)
-    (AdjoinRoot.root (X^p : Polynomial (ZMod p))) _
-    (jetDerivation p (CharP.cast_eq_zero (ZMod p) p) 1)
-  · intro d e h
-    exact jet_derivation_ext p h
-  · rw [jetDerivation_root,map_one]
-  · intro f hf
-    exact jet_derivative_kernel (Fact.out : p.Prime) f hf
-  · rw [jetDerivation_root]
-    exact jet_unit_of_constant_one p P hP
-private theorem jet_annihilator (P : Polynomial (ZMod p)) (hP : P.coeff 0 = 1) :
-    let D := (jetDerivation p (CharP.cast_eq_zero (ZMod p) p) P).toLinearMap
-    D^p * (D^((p-1)^2)-1) = 0 := by
-  dsimp only
-  obtain ⟨a,ha⟩ := jet_restricted_power P hP
-  apply local_annihilator _ a
-  have hh := congrArg Derivation.toLinearMap ha
-  exact hh
-private theorem jet_annihilator_apply (P : Polynomial (ZMod p)) (hP : P.coeff 0 = 1)
-    (f : AdjoinRoot (Polynomial.X ^ p : Polynomial (ZMod p))) :
-    let D := jetDerivation p (CharP.cast_eq_zero (ZMod p) p) P
-    D^[p] (D^[((p-1)^2)] f-f) = 0 := by
-  have hh := congrArg (fun D : Module.End (ZMod p) (AdjoinRoot (Polynomial.X ^ p : Polynomial (ZMod p))) => D f)
-    (jet_annihilator P hP)
-  simpa only [Module.End.mul_apply,Module.End.pow_apply,LinearMap.sub_apply,
-    Module.End.one_apply,LinearMap.zero_apply,Derivation.coeFn_coe] using hh
-private theorem jet_iterate_mk {R : Type*} [CommRing R] (L : ℕ) (hL : (L:R)=0)
-    (P f : Polynomial R) (n : ℕ) :
-    (jetDerivation L hL P)^[n] (AdjoinRoot.mk (X^L : Polynomial R) f) =
-      AdjoinRoot.mk (X^L : Polynomial R) ((Polynomial.mkDerivation R P)^[n] f) := by
-  have hs : Function.Semiconj (AdjoinRoot.mk (X^L : Polynomial R))
-      (Polynomial.mkDerivation R P) (jetDerivation L hL P) := by
-    intro g
-    exact (jetDerivation_mk L hL P g).symm
-  exact (hs.iterate_right n f).symm
-private theorem polynomial_annihilator_divisible (P : Polynomial (ZMod p))
-    (hP : P.coeff 0 = 1) (f : Polynomial (ZMod p)) :
-    (X : Polynomial (ZMod p))^p ∣
-      (Polynomial.mkDerivation (ZMod p) P)^[p]
-        ((Polynomial.mkDerivation (ZMod p) P)^[((p-1)^2)] f-f) := by
-  apply AdjoinRoot.mk_eq_zero.mp
-  rw [← jet_iterate_mk p (CharP.cast_eq_zero (ZMod p) p),map_sub,
-    ← jet_iterate_mk p (CharP.cast_eq_zero (ZMod p) p)]
-  exact jet_annihilator_apply P hP _
-end
-end BalaLocalPrime
-namespace BalaFiltration
-open Polynomial BalaLocalPrime
-noncomputable section
-variable {p : ℕ} [Fact p.Prime]
-private local instance polynomialEndCharP :
-    CharP (Module.End (ZMod p) (Polynomial (ZMod p))) p :=
-  CharP.of_ringHom_of_ne_zero
-    (algebraMap (ZMod p) (Module.End (ZMod p) (Polynomial (ZMod p)))) p
-    (Fact.out : p.Prime).ne_zero
-private def Q (D : Derivation (ZMod p) (Polynomial (ZMod p)) (Polynomial (ZMod p))) :
-    Module.End (ZMod p) (Polynomial (ZMod p)) :=
-  D.toLinearMap^p * (D.toLinearMap^((p-1)^2)-1)
-private theorem Q_apply (D : Derivation (ZMod p) (Polynomial (ZMod p)) (Polynomial (ZMod p)))
-    (f : Polynomial (ZMod p)) :
-    Q D f = D^[p] (D^[((p-1)^2)] f-f) := by
-  simp only [Q,Module.End.mul_apply,Module.End.pow_apply,LinearMap.sub_apply,
-    Module.End.one_apply,Derivation.coeFn_coe]
-private theorem iterate_mul_of_derivation_zero {R A : Type*} [CommRing R] [CommRing A]
-    [Algebra R A] (D : Derivation R A A) (a f : A) (ha : D a = 0) (n : ℕ) :
-    D^[n] (a*f) = a * D^[n] f := by
-  have hs : Function.Semiconj (fun g : A => a*g) D D := by
-    intro g
-    simp [Derivation.leibniz, ha, smul_eq_mul]
-  exact (hs.iterate_right n f).symm
-private theorem Q_mul_of_derivation_zero
-    (D : Derivation (ZMod p) (Polynomial (ZMod p)) (Polynomial (ZMod p)))
-    (a f : Polynomial (ZMod p)) (ha : D a = 0) : Q D (a*f) = a*Q D f := by
-  rw [Q_apply,Q_apply,iterate_mul_of_derivation_zero _ _ _ ha,←mul_sub,
-    iterate_mul_of_derivation_zero _ _ _ ha]
-private theorem derivation_X_multiple (P : Polynomial (ZMod p)) (j : ℕ) :
-    Polynomial.mkDerivation (ZMod p) P (X^(p*j)) = 0 := by
-  simp [Polynomial.mkDerivation_apply,derivative_X_pow,Nat.cast_mul,CharP.cast_eq_zero (ZMod p) p]
-private theorem filtration_annihilator (P : Polynomial (ZMod p)) (hP : P.coeff 0 = 1)
-    (f : Polynomial (ZMod p)) (h : ℕ) :
-    (X : Polynomial (ZMod p))^(p*h) ∣
-      (Q (Polynomial.mkDerivation (ZMod p) P))^[h] f := by
-  induction h with
-  | zero => simp
-  | succ h ih =>
-    obtain ⟨g,hg⟩ := ih
-    obtain ⟨z,hz⟩ := polynomial_annihilator_divisible P hP g
-    refine ⟨z, ?_⟩
-    rw [Function.iterate_succ_apply',hg,Q_mul_of_derivation_zero _ _ _ (derivation_X_multiple P h),
-      Q_apply,hz,←mul_assoc,←pow_add,Nat.mul_add,Nat.mul_one]
-private theorem characteristic_power_expansion {R : Type*} [Ring R] [CharP R p]
-    (A : R) (s : ℕ) :
-    (A^p * (A^((p-1)^2)-1))^(p^s) =
-      A^(p*p^s) * (A^(((p-1)^2)*p^s)-1) := by
-  have hc : Commute (A^p) (A^((p-1)^2)-1) :=
-    (Commute.pow_pow_self A _ _).sub_right (Commute.one_right _)
-  rw [hc.mul_pow,←pow_mul,sub_pow_char_pow_of_commute p s (Commute.one_right _),one_pow,←pow_mul]
-private theorem prime_power_filtration_divisible (P : Polynomial (ZMod p)) (hP : P.coeff 0 = 1)
-    (f : Polynomial (ZMod p)) (s : ℕ) :
-    let D : Module.End (ZMod p) (Polynomial (ZMod p)) :=
-      (Polynomial.mkDerivation (ZMod p) P).toLinearMap
-    (X : Polynomial (ZMod p))^(p^(s+1)) ∣
-      ((D^(p^(s+1)) * (D^(((p-1)^2)*p^s)-1) : Module.End (ZMod p) (Polynomial (ZMod p))) f) := by
-  dsimp only
-  have hh := filtration_annihilator P hP f (p^s)
-  rw [← Module.End.pow_apply] at hh
-  rw [Q,characteristic_power_expansion,←pow_succ'] at hh
-  exact hh
-end
-end BalaFiltration
-namespace BalaOperator
-variable {R : Type*} [Ring R]
-private theorem commuting_prime_lift_step {p s : ℕ} (hp : p.Prime) (hs : 1 ≤ s)
-    {x y : R} (hxy : Commute x y) (h : (p : R) ^ s ∣ x - y) :
-    (p : R) ^ (s + 1) ∣ x ^ p - y ^ p := by
-  have hzy : Commute (x-y) y := hxy.sub_left (Commute.refl y)
-  obtain ⟨b, hb⟩ := h
-  obtain ⟨v, hv⟩ := hzy.exists_add_pow_prime_eq hp
-  have he : x ^ p - y ^ p = (x-y) ^ p + (p : R) * (x-y) * y * v := by
-    rw [sub_add_cancel] at hv
-    rw [hv]
-    abel
-  rw [he]
-  apply dvd_add
-  · rw [hb, (Nat.cast_commute p b).pow_left s |>.mul_pow, ← pow_mul]
-    exact dvd_mul_of_dvd_left (pow_dvd_pow (p : R) (by nlinarith [hp.two_le])) _
-  · rw [hb, ← mul_assoc (p : R), ← pow_succ']
-    exact dvd_mul_right _ _ |>.mul_right _ |>.mul_right _
-private theorem commuting_prime_power_lift {p : ℕ} (hp : p.Prime) {x y : R}
-    (hxy : Commute x y) (h : (p : R) ∣ x-y) (r : ℕ) :
-    (p : R) ^ (r+1) ∣ x ^ (p ^ r) - y ^ (p ^ r) := by
-  induction r with
-  | zero => simpa using h
-  | succ r ih =>
-    simpa [pow_succ, pow_mul] using
-      commuting_prime_lift_step hp (by omega : 1 ≤ r+1) (hxy.pow_pow _ _) ih
-private theorem operator_lift {p : ℕ} (hp : p.Prime) (A : R) (u t r : ℕ)
-    (h : (p : R) ∣ A^u * (A^t-1)) :
-    (p : R) ^ (r+1) ∣ A^(u*p^r) * (A^(t*p^r)-1) := by
-  have he (n : ℕ) : (A^(u+t))^n - (A^u)^n = A^(u*n) * (A^(t*n)-1) := by
-    rw [← pow_mul, ← pow_mul, add_mul, pow_add, mul_sub, mul_one]
-  have hb : (p : R) ∣ A^(u+t) - A^u := by simpa [pow_add, mul_sub] using h
-  simpa only [he] using commuting_prime_power_lift hp (Commute.pow_pow_self A _ _) hb r
-end BalaOperator
-namespace BalaMatrix
-open Matrix
-variable {ι : Type*} [Fintype ι] [DecidableEq ι]
-private theorem scalar_dvd_iff (p : ℕ) (C : Matrix ι ι ℤ) :
-    (p : Matrix ι ι ℤ) ∣ C ↔ ∀ i j, (p : ℤ) ∣ C i j := by
-  constructor
-  · rintro ⟨B,hB⟩ i j
-    refine ⟨B i j, ?_⟩
-    rw [hB,←nsmul_eq_mul]
-    simp only [Matrix.smul_apply,nsmul_eq_mul]
-  · intro h
-    classical
-    choose B hB using h
-    refine ⟨Matrix.of B, ?_⟩
-    rw [←nsmul_eq_mul]
-    ext i j
-    exact hB i j
-private theorem scalar_dvd_of_mod_zero (p : ℕ) (C : Matrix ι ι ℤ)
-    (h : (Int.castRingHom (ZMod p)).mapMatrix C = 0) : (p : Matrix ι ι ℤ) ∣ C := by
-  apply (scalar_dvd_iff p C).mpr
-  intro i j
-  apply (ZMod.intCast_zmod_eq_zero_iff_dvd (C i j) p).mp
-  exact congrArg (fun M : Matrix ι ι (ZMod p) => M i j) h
-private theorem specified_shift_lift {p : ℕ} (hp : p.Prime) (A : Matrix ι ι ℤ) (u t r : ℕ)
-    (h : ((Int.castRingHom (ZMod p)).mapMatrix A)^u *
-      (((Int.castRingHom (ZMod p)).mapMatrix A)^t-1) = 0) :
-    (p : Matrix ι ι ℤ)^(r+1) ∣ A^(u*p^r)*(A^(t*p^r)-1) := by
-  apply BalaOperator.operator_lift hp
-  apply scalar_dvd_of_mod_zero
-  simpa only [map_mul,map_pow,map_sub,map_one] using h
-end BalaMatrix
-namespace BalaTruncated
-open Polynomial BalaJets
-noncomputable section
-variable {R S : Type*} [CommRing R] [CommRing S]
-private theorem encode_map (f : R →+* S) (L : ℕ) (v : Fin L → R) :
-    ((Polynomial.ofFn L) v).map f = (Polynomial.ofFn L) (fun i => f (v i)) := by
-  simp only [Polynomial.ofFn_eq_sum_monomial,Polynomial.map_sum,Polynomial.map_monomial]
-private theorem encode_decode_quotient (L : ℕ) (f : Polynomial R) :
-    AdjoinRoot.mk (X^L : Polynomial R) ((Polynomial.ofFn L) ((Polynomial.toFn L) f)) =
-      AdjoinRoot.mk (X^L : Polynomial R) f := by
-  apply AdjoinRoot.mk_eq_mk.mpr
-  apply X_pow_dvd_iff.mpr
-  intro n hn
-  rw [coeff_sub,Polynomial.ofFn_coeff_eq_val_of_lt _ hn]
-  simp [Polynomial.toFn]
-private def intoJet (R : Type*) [CommRing R] (L : ℕ) : (Fin L → R) →ₗ[R] AdjoinRoot (Polynomial.X ^ L : Polynomial R) :=
-  (AdjoinRoot.mkₐ (X^L : Polynomial R)).toLinearMap.comp ((Polynomial.ofFn L))
-private theorem intoJet_injective (L : ℕ) : Function.Injective (intoJet R L) := by
-  intro v w h
-  have hd := X_pow_dvd_iff.mp (AdjoinRoot.mk_eq_mk.mp h)
-  ext i
-  have hi := hd i i.isLt
-  rw [coeff_sub,Polynomial.ofFn_coeff_eq_val_of_lt _ i.isLt,
-    Polynomial.ofFn_coeff_eq_val_of_lt _ i.isLt,sub_eq_zero] at hi
-  exact hi
-def truncation {R : Type*} [CommRing R] (L : ℕ)
-    (F : Module.End R (Polynomial R)) : Module.End R (Fin L → R) :=
-  ((Polynomial.toFn L)).comp (F.comp ((Polynomial.ofFn L)))
-private theorem operator_natural (f : R →+* S) (L : ℕ) (P : Polynomial R) (v : Fin L → R) (i : Fin L) :
-    f (truncation L (Polynomial.mkDerivation R P).toLinearMap v i) = truncation L (Polynomial.mkDerivation S (P.map f)).toLinearMap (fun j => f (v j)) i := by
-  change f ((Polynomial.mkDerivation R P ((Polynomial.ofFn L) v)).coeff i) =
-    (Polynomial.mkDerivation S (P.map f) ((Polynomial.ofFn L) (fun j => f (v j)))).coeff i
-  rw [←coeff_map,Polynomial.mkDerivation_apply,smul_eq_mul,Polynomial.map_mul,
-    ←derivative_map,encode_map,Polynomial.mkDerivation_apply,smul_eq_mul]
-def matrix (R : Type*) [CommRing R] (L : ℕ) (P : Polynomial R) : Matrix (Fin L) (Fin L) R :=
-  LinearMap.toMatrixAlgEquiv' (truncation L (Polynomial.mkDerivation R P).toLinearMap)
-theorem matrix_natural (f : R →+* S) (L : ℕ) (P : Polynomial R) :
-    f.mapMatrix (matrix R L P) = matrix S L (P.map f) := by
-  ext i j
-  simp only [matrix,RingHom.mapMatrix_apply,Matrix.map_apply,LinearMap.toMatrixAlgEquiv'_apply]
-  change f (truncation L (Polynomial.mkDerivation R P).toLinearMap (Pi.single j 1) i) = truncation L (Polynomial.mkDerivation S (P.map f)).toLinearMap (Pi.single j 1) i
-  rw [operator_natural]
-  have hv : (fun k : Fin L => f ((Pi.single j (1:R) : Fin L → R) k)) = Pi.single j (1:S) := by
-    ext k
-    simp [Pi.single_apply]
-  rw [hv]
-private theorem operator_semiconj (L : ℕ) (hL : (L:R)=0) (P : Polynomial R) :
-    Function.Semiconj (intoJet R L) (truncation L (Polynomial.mkDerivation R P).toLinearMap) (jetDerivation L hL P) := by
-  intro v
-  change AdjoinRoot.mk (X^L : Polynomial R)
-      ((Polynomial.ofFn L) ((Polynomial.toFn L) (Polynomial.mkDerivation R P ((Polynomial.ofFn L) v)))) =
-    jetDerivation L hL P (AdjoinRoot.mk (X^L : Polynomial R) ((Polynomial.ofFn L) v))
-  rw [encode_decode_quotient,jetDerivation_mk]
-  rfl
-end
-end BalaTruncated
-namespace BalaTruncated
-open Polynomial BalaJets BalaLocalPrime
-noncomputable section
-variable {p : ℕ} [Fact p.Prime]
-private theorem jet_prime_power_annihilator (P : Polynomial (ZMod p)) (hP : P.coeff 0 = 1)
-    (s : ℕ) (f : AdjoinRoot (Polynomial.X ^ (p^(s+1)) : Polynomial (ZMod p))) :
-    let D := jetDerivation (p^(s+1)) (by simp [Nat.cast_pow]) P
-    D^[p^(s+1)] (D^[((p-1)^2*p^s)] f-f) = 0 := by
-  dsimp only
-  obtain ⟨g,rfl⟩ := AdjoinRoot.mk_surjective f
-  rw [jet_iterate_mk,←map_sub,jet_iterate_mk]
-  apply AdjoinRoot.mk_eq_zero.mpr
-  have hh := BalaFiltration.prime_power_filtration_divisible P hP g s
-  simpa only [Module.End.mul_apply,Module.End.pow_apply,LinearMap.sub_apply,
-    Module.End.one_apply,Derivation.coeFn_coe] using hh
-private theorem operator_prime_power_annihilator (P : Polynomial (ZMod p)) (hP : P.coeff 0 = 1)
-    (s : ℕ) :
-    let D := truncation (p^(s+1)) (Polynomial.mkDerivation (ZMod p) P).toLinearMap
-    D^(p^(s+1)) * (D^((p-1)^2*p^s)-1) = 0 := by
-  dsimp only
-  apply LinearMap.ext
-  intro v
-  apply intoJet_injective (p^(s+1))
-  have hs := operator_semiconj (p^(s+1)) (by simp [Nat.cast_pow]) P
-  simp only [Module.End.mul_apply,Module.End.pow_apply,LinearMap.sub_apply,
-    Module.End.one_apply,LinearMap.zero_apply,map_zero]
-  rw [hs.iterate_right (p^(s+1)),map_sub,hs.iterate_right ((p-1)^2*p^s)]
-  exact jet_prime_power_annihilator P hP s _
-private theorem matrix_prime_power_annihilator (P : Polynomial (ZMod p)) (hP : P.coeff 0 = 1)
-    (s : ℕ) :
-    let A := matrix (ZMod p) (p^(s+1)) P
-    A^(p^(s+1)) * (A^((p-1)^2*p^s)-1) = 0 := by
-  have hh := congrArg (LinearMap.toMatrixAlgEquiv' :
-      Module.End (ZMod p) (Fin (p^(s+1)) → ZMod p) ≃ₐ[ZMod p]
-        Matrix (Fin (p^(s+1))) (Fin (p^(s+1))) (ZMod p))
-    (operator_prime_power_annihilator P hP s)
-  simpa only [map_mul,map_pow,map_sub,map_one,map_zero,matrix] using hh
-theorem integer_matrix_totient_square (P : Polynomial ℤ) (hP : P.coeff 0 = 1)
-    (s : ℕ) :
-    (p : Matrix (Fin (p^(s+1))) (Fin (p^(s+1))) ℤ)^(s+1) ∣
-      (matrix ℤ (p^(s+1)) P)^(p^(2*s+1)) *
-        ((matrix ℤ (p^(s+1)) P)^((Nat.totient (p^(s+1)))^2)-1) := by
-  have hP' : (P.map (Int.castRingHom (ZMod p))).coeff 0 = 1 := by simp [hP]
-  have hbase := matrix_prime_power_annihilator (P.map (Int.castRingHom (ZMod p))) hP' s
-  rw [← matrix_natural] at hbase
-  have hlift := BalaMatrix.specified_shift_lift (Fact.out : p.Prime)
-    (matrix ℤ (p^(s+1)) P) (p^(s+1)) ((p-1)^2*p^s) s hbase
-  have he : p^(s+1)*p^s = p^(2*s+1) := by rw [←pow_add]; congr 1; omega
-  have ht : ((p-1)^2*p^s)*p^s = (Nat.totient (p^(s+1)))^2 := by
-    rw [Nat.totient_prime_pow_succ (Fact.out : p.Prime)]
-    ring
-  simpa only [he,ht] using hlift
-end
-end BalaTruncated
-namespace BalaTruncated
-open Polynomial BalaJets BalaLocalPrime
-noncomputable section
-private theorem derivation_map {R S : Type*} [CommRing R] [CommRing S]
-    (h : R →+* S) (P f : Polynomial R) (n : ℕ) :
-    ((Polynomial.mkDerivation R P)^[n] f).map h =
-      (Polynomial.mkDerivation S (P.map h))^[n] (f.map h) := by
-  induction n with
-  | zero => rfl
-  | succ n ih =>
-    simp only [Function.iterate_succ_apply',Polynomial.mkDerivation_apply,smul_eq_mul,
-      Polynomial.map_mul,←Polynomial.derivative_map,ih]
-theorem jet_annihilator_of_matrix {R : Type*} [CommRing R] (L : ℕ) (hL : (L:R)=0)
-    (P : Polynomial R) (u t : ℕ)
-    (hA : (matrix R L P)^u*((matrix R L P)^t-1)=0) (f : Polynomial R) :
-    let d := jetDerivation L hL P
-    d^[u] (d^[t] (AdjoinRoot.mk (X^L : Polynomial R) f) -
-      AdjoinRoot.mk (X^L : Polynomial R) f) = 0 := by
-  have hD : (truncation L (Polynomial.mkDerivation R P).toLinearMap)^u*((truncation L (Polynomial.mkDerivation R P).toLinearMap)^t-1)=0 := by
-    apply (LinearMap.toMatrixAlgEquiv' :
-      Module.End R (Fin L → R) ≃ₐ[R] Matrix (Fin L) (Fin L) R).injective
-    simpa only [map_mul,map_pow,map_sub,map_one,map_zero,matrix] using hA
-  have hv : intoJet R L ((Polynomial.toFn L) f) = AdjoinRoot.mk (X^L : Polynomial R) f :=
-    encode_decode_quotient L f
-  have hh := congrArg (fun F : Module.End R (Fin L → R) =>
-    intoJet R L (F ((Polynomial.toFn L) f))) hD
-  have hs := operator_semiconj L hL P
-  simp only [Module.End.mul_apply,Module.End.pow_apply,LinearMap.sub_apply,
-    Module.End.one_apply,LinearMap.zero_apply,map_zero] at hh
-  rw [hs.iterate_right u,map_sub,hs.iterate_right t,hv] at hh
-  exact hh
-private theorem coeff_zero_annihilator_of_matrix {R : Type*} [CommRing R] (L : ℕ)
-    (hL : (L:R)=0) (hpos : 0<L) (P : Polynomial R) (u t : ℕ)
-    (hA : (matrix R L P)^u*((matrix R L P)^t-1)=0) (f : Polynomial R) :
-    ((Polynomial.mkDerivation R P)^[u]
-      ((Polynomial.mkDerivation R P)^[t] f-f)).coeff 0=0 := by
-  have hh := jet_annihilator_of_matrix L hL P u t hA f
-  dsimp only at hh
-  rw [jet_iterate_mk,←map_sub,jet_iterate_mk] at hh
-  exact X_pow_dvd_iff.mp (AdjoinRoot.mk_eq_zero.mp hh) 0 hpos
-private theorem prime_power_derivative_congruence {p : ℕ} [Fact p.Prime]
-    (P : Polynomial ℤ) (hP : P.coeff 0=1) (s : ℕ) (f : Polynomial ℤ) :
-    Int.ModEq (p^(s+1) : ℤ)
-      (((Polynomial.mkDerivation ℤ P)^[p^(2*s+1)]
-        ((Polynomial.mkDerivation ℤ P)^[((Nat.totient (p^(s+1)))^2)] f-f)).coeff 0) 0 := by
-  let L := p^(s+1)
-  let cast := Int.castRingHom (ZMod L)
-  have hd := integer_matrix_totient_square (p:=p) P hP s
-  have hz : (cast.mapMatrix (matrix ℤ L P))^(p^(2*s+1))*
-      ((cast.mapMatrix (matrix ℤ L P))^((Nat.totient L)^2)-1)=0 := by
-    have hc : (p : Matrix (Fin L) (Fin L) ℤ)^(s+1) = (L : Matrix (Fin L) (Fin L) ℤ) := by
-      simp [L]
-    rw [hc] at hd
-    obtain ⟨B,hB⟩ := hd
-    have hh := congrArg cast.mapMatrix hB
-    have hc0 : (L : Matrix (Fin L) (Fin L) (ZMod L))=0 := by
-      ext i j
-      simp [Matrix.natCast_apply]
-    simpa only [map_mul,map_pow,map_sub,map_one,map_natCast,hc0,
-      zero_mul] using hh
-  rw [matrix_natural] at hz
-  have hcoeff := coeff_zero_annihilator_of_matrix L (by simp [L])
-    (pow_pos (Fact.out : p.Prime).pos _) (P.map cast) (p^(2*s+1))
-    ((Nat.totient L)^2) hz (f.map cast)
-  rw [←derivation_map,←Polynomial.map_sub,←derivation_map,Polynomial.coeff_map] at hcoeff
-  apply Int.modEq_zero_iff_dvd.mpr
-  exact (ZMod.intCast_zmod_eq_zero_iff_dvd _ L).mp hcoeff
-end
-end BalaTruncated
-namespace BalaTruncated
-open Polynomial
-noncomputable section
-theorem prime_power_derivative_period {p : ℕ} [Fact p.Prime]
-    (P : Polynomial ℤ) (hP : P.coeff 0=1) (s : ℕ) (f : Polynomial ℤ)
-    (m : ℕ) (hm : p^(2*s+1) ≤ m) :
-    Int.ModEq (p^(s+1) : ℤ)
-      (((Polynomial.mkDerivation ℤ P)^[m+(Nat.totient (p^(s+1)))^2] f).coeff 0)
-      (((Polynomial.mkDerivation ℤ P)^[m] f).coeff 0) := by
-  let D := Polynomial.mkDerivation ℤ P
-  let u := p^(2*s+1)
-  let t := (Nat.totient (p^(s+1)))^2
-  have hh := prime_power_derivative_congruence (p:=p) P hP s (D^[m-u] f)
-  change Int.ModEq _ ((D^[u] (D^[t] (D^[m-u] f) - D^[m-u] f)).coeff 0) 0 at hh
-  have hs (g h : Polynomial ℤ) : D^[u] (g-h)=D^[u] g-D^[u] h :=
-    by simpa only [Module.End.pow_apply,Derivation.coeFn_coe] using
-      map_sub (D.toLinearMap^u) g h
-  rw [hs,Polynomial.coeff_sub,←Function.iterate_add_apply,
-    ←Function.iterate_add_apply,←Function.iterate_add_apply] at hh
-  have he : u+t+(m-u)=m+t := by dsimp [u] at *; omega
-  have he' : u+(m-u)=m := by dsimp [u] at *; omega
-  rw [he,he'] at hh
-  simpa only [sub_add_cancel,zero_add] using hh.add_right ((D^[m] f).coeff 0)
-end
-end BalaTruncated
-namespace BalaOddPrimeRoot
-variable {R : Type*} [CommRing R]
-end BalaOddPrimeRoot
-namespace BalaLinearTruncation
-open Polynomial BalaTruncated
-noncomputable section
-variable {R : Type*} [CommRing R]
-end
-end BalaLinearTruncation
-namespace BalaSecondOrderMatrix
-open Polynomial BalaTruncated BalaLinearTruncation
-noncomputable section
-end
-end BalaSecondOrderMatrix
-end D5.S1.Recurrence.Periodic.AutonomousDerivationTotientSquarePeriod
+    obtain ⟨g, hg⟩ := ih
+    exact ⟨X ^ h * g + (C lam) ^ j, by
+      rw [show h * (j + 1) + 1 = h + (h * j + 1) by ring, pow_add]; linear_combination (X ^ h) * hg⟩
 
-end
+lemma pp_all {p e : ℕ} (hp : p.Prime) (he : 0 < e) : EvPer (p ^ e) ((p ^ e).totient ^ 2) := by
+  have : Fact p.Prime := ⟨hp⟩
+  set h := p - 1
+  have hh : h + 1 = p := Nat.sub_add_cancel hp.pos
+  have htot : (p ^ e).totient ^ 2 = h * h * p ^ (2 * e - 2) := by
+    obtain ⟨e', rfl⟩ : ∃ e', e = e' + 1 := ⟨e - 1, by omega⟩
+    rw [Nat.totient_prime_pow hp he, show 2 * (e' + 1) - 2 = 2 * e' by omega,
+      Nat.add_sub_cancel, Nat.mul_comm 2 e', pow_mul]; ring
+  rw [htot]
+  set lam : ℤ := ((((DL (ZMod p) ^ p) X).coeff 0).val : ℤ)
+  have hz : ∀ f, J p 1 (aeval D (X ^ (h + 1) - C lam * X) f) := fun f => by
+    apply J_one_of_map_dvd
+    rw [aeval_z h lam, hh]
+    simp only [Polynomial.map_sub, Polynomial.map_mul, map_C, map_DL_pow, map_DL]
+    rw [show mp p lam = ((DL (ZMod p) ^ p) X).coeff 0 by simp [mp, lam]]
+    exact key_mod hp _
+  obtain ⟨g, hg⟩ := z_dvd h lam h
+  obtain ⟨s, hs⟩ : (p : ℤ) ∣ lam ^ p - lam :=
+    (ZMod.intCast_zmod_eq_zero_iff_dvd _ _).1 (by push_cast; simp [ZMod.pow_card])
+  have hs' : (C lam) ^ h * C lam - C lam = C (p : ℤ) * C s := by
+    rw [← C_pow, ← C_mul, ← C_sub, ← C_mul, ← hs, ← pow_succ, hh]
+  have hy : (X : ℤ[X]) ^ (h + 1) * (X ^ (h * h) - 1) =
+      (X ^ (h + 1) - C lam * X) * (X ^ h * g + ((C lam) ^ h - 1)) +
+      C (p : ℤ) * (C s * X) := by linear_combination (X ^ h) * hg + X * hs'
+  exact pp_period hp he hz hy
 
-section
-open PowerSeries Finset
-open D5.S1.Recurrence.Residue.IntegralEGFComposition
+lemma all_moduli (k : ℕ) : EvPer k (k.totient ^ 2) := by
+  induction k using Nat.recOnPosPrimePosCoprime with
+  | prime_pow p e hp he => exact pp_all hp he
+  | zero => exact ⟨0, fun _ _ => by simp⟩
+  | one => exact ⟨0, fun _ _ => by simp⟩
+  | coprime x y _ _ hxy ihx ihy =>
+    obtain ⟨N1, h1⟩ := EvPer_mul ihx (y.totient ^ 2)
+    obtain ⟨N2, h2⟩ := EvPer_mul ihy (x.totient ^ 2)
+    refine ⟨max N1 N2, fun n hn => ?_⟩
+    rw [Nat.totient_mul hxy, mul_pow, Nat.cast_mul]
+    exact (Nat.isCoprime_iff_coprime.2 hxy).mul_dvd
+      (h1 n (le_trans (le_max_left _ _) hn))
+      (by rw [mul_comm]; exact h2 n (le_trans (le_max_right _ _) hn))
 
-namespace D5.S1.Recurrence.Residue.QuarticEGFFixedPoint
+end OMA.Bala
 
-noncomputable def encode (s : ℕ → ℚ) : PowerSeries ℚ := mk (fun n => s n / n.factorial)
-
-@[simp] theorem eCoeff_encode (s : ℕ → ℚ) (n : ℕ) : eCoeff (encode s) n = s n := by
-  simp only [encode, eCoeff, coeff_mk]
-  exact mul_div_cancel₀ _ (by exact_mod_cast n.factorial_ne_zero)
-
-theorem eCoeff_ext {f g : PowerSeries ℚ} (h : ∀ n, eCoeff f n = eCoeff g n) : f = g := by
-  ext n
-  exact mul_left_cancel₀ (by exact_mod_cast n.factorial_ne_zero) (h n)
-
-@[simp] theorem constantCoeff_encode (s : ℕ → ℚ) : constantCoeff (encode s) = s 0 := by
-  rw [← eCoeff_zero, eCoeff_encode]
-
-def identity {R : Type*} [Zero R] [One R] (n : ℕ) : R := if n = 1 then 1 else 0
-
-def iterate {R : Type*} [CommSemiring R] (f : ℕ → R) : ℕ → ℕ → R
-  | 0 => identity
-  | k + 1 => composition f (iterate f k)
-
-theorem iterate_congr {R : Type*} [CommSemiring R] {f g : ℕ → R} {n : ℕ}
-    (h : ∀ i ≤ n, f i = g i) (k : ℕ) : iterate f k n = iterate g k n := by
-  induction k generalizing n with
-  | zero => rfl
-  | succ k ih =>
-    apply composition_congr h
-    intro i hi
-    exact ih (fun j hj => h j (hj.trans hi))
-
-noncomputable def iterateComp (f : PowerSeries ℚ) : ℕ → PowerSeries ℚ
-  | 0 => X
-  | k + 1 => f.subst (iterateComp f k)
-
-@[simp] theorem iterateComp_zero_coeff {f : PowerSeries ℚ}
-    (hf : constantCoeff f = 0) (k : ℕ) : constantCoeff (iterateComp f k) = 0 := by
-  induction k with
-  | zero => simp [iterateComp]
-  | succ k ih => exact constantCoeff_subst_eq_zero ih f hf
-
-def step {R : Type*} [CommSemiring R] (f : ℕ → R) : ℕ → R
-  | 0 => 0
-  | n + 1 => (n + 1 : R) * composition (fun _ => 1) (iterate f 4) n
-
-theorem step_contract {R : Type*} [CommSemiring R] {f g : ℕ → R} {d : ℕ}
-    (h : ∀ i < d, f i = g i) : ∀ i < d + 1, step f i = step g i := by
-  intro i hi
-  cases i with
-  | zero => rfl
-  | succ i =>
-    simp only [step]
-    congr 1
-    apply composition_congr (fun _ _ => rfl)
-    intro j hj
-    exact iterate_congr (fun k hk => h k (by omega)) 4
-
-def approximation : ℕ → ℕ → ℕ
-  | 0 => fun n => n
-  | d + 1 => step (approximation d)
-
-theorem approximation_stable {d stage : ℕ} (h : d ≤ stage) :
-    ∀ i < d, approximation d i = approximation stage i := by
-  induction d generalizing stage with
-  | zero => intro i hi; omega
-  | succ d ih =>
-    cases stage with
-    | zero => omega
-    | succ stage => exact step_contract (ih (by omega))
-
-/-- The sequence is constructed in the natural numbers, without assuming integrality. -/
-def a (n : ℕ) : ℕ := approximation (n + 1) n
-
-theorem a_agrees (d : ℕ) : ∀ i < d, a i = approximation d i := by
-  intro i hi
-  exact approximation_stable (by omega : i + 1 ≤ d) i (by omega)
-
-theorem a_fixed : a = step a := by
-  funext n
-  have h := step_contract (a_agrees (n + 1)) n (by omega)
-  exact (a_agrees (n + 2) n (by omega)).trans h.symm
-
-@[simp] theorem a_zero : a 0 = 0 := by rw [a_fixed]; rfl
-
-noncomputable def A : PowerSeries ℚ := encode (fun n => a n)
-
-end D5.S1.Recurrence.Residue.QuarticEGFFixedPoint
-
-end
-
-section
-
-namespace D5.S1.Recurrence.Periodic.BalaA281180TotientSquarePeriod
-open D5.S1.Recurrence.Periodic.AutonomousDerivationTotientSquarePeriod
-open D5.S1.Recurrence.Periodic.AutonomousDerivationTotientSquarePeriod.BalaCharP
-open D5.S1.Recurrence.Periodic.AutonomousDerivationTotientSquarePeriod.BalaFiltration
-open D5.S1.Recurrence.Periodic.AutonomousDerivationTotientSquarePeriod.BalaJets
-open D5.S1.Recurrence.Periodic.AutonomousDerivationTotientSquarePeriod.BalaLinearTruncation
-open D5.S1.Recurrence.Periodic.AutonomousDerivationTotientSquarePeriod.BalaLocalPrime
-open D5.S1.Recurrence.Periodic.AutonomousDerivationTotientSquarePeriod.BalaMatrix
-open D5.S1.Recurrence.Periodic.AutonomousDerivationTotientSquarePeriod.BalaOddPrimeRoot
-open D5.S1.Recurrence.Periodic.AutonomousDerivationTotientSquarePeriod.BalaOperator
-open D5.S1.Recurrence.Periodic.AutonomousDerivationTotientSquarePeriod.BalaScalarAnnihilator
-open D5.S1.Recurrence.Periodic.AutonomousDerivationTotientSquarePeriod.BalaSecondOrderMatrix
-open D5.S1.Recurrence.Periodic.AutonomousDerivationTotientSquarePeriod.BalaTruncated
-
-open PowerSeries Finset
-open D5.S1.Recurrence.Residue.IntegralEGFComposition
-namespace BalaFlow
-variable {A : Type*} [CommRing A] [Algebra ℤ A]
-noncomputable def flow (d : Derivation ℤ A A) (ε : A →+* ℤ) (f : A) : PowerSeries ℚ :=
-  D5.S1.Recurrence.Residue.QuarticEGFFixedPoint.encode fun n => (ε (d^[n] f) : ℚ)
-theorem eCoeff_flow (d : Derivation ℤ A A) (ε : A →+* ℤ) (f : A) (n : ℕ) :
-    eCoeff (flow d ε f) n = (ε (d^[n] f) : ℚ) := by
-  exact D5.S1.Recurrence.Residue.QuarticEGFFixedPoint.eCoeff_encode
-    (fun n => (ε (d^[n] f) : ℚ)) n
-private theorem flow_mul (d : Derivation ℤ A A) (ε : A →+* ℤ) (f g : A) :
-    flow d ε (f*g) = flow d ε f * flow d ε g := by
-  apply D5.S1.Recurrence.Residue.QuarticEGFFixedPoint.eCoeff_ext
-  intro n
-  rw [eCoeff_flow, eCoeff_mul]
-  have hl := D5.S1.Recurrence.Periodic.AutonomousDerivationTotientSquarePeriod.BalaCharP.iterate_leibniz (R:=ℤ) (A:=A) d n f g
-  change d^[n] (f*g) = _ at hl
-  rw [hl]
-  simp only [map_sum, map_mul, eCoeff_flow, Int.cast_sum, Int.cast_mul,
-    nsmul_eq_mul]
-  rw [← sum_range_reflect]
-  apply sum_congr rfl
-  intro i hi
-  have hi' : i ≤ n := mem_range_succ_iff.mp hi
-  simp only [Nat.add_sub_cancel_right,
-    Nat.sub_sub_self hi', map_natCast, Int.cast_natCast]
-  rw [Nat.choose_symm hi']
-  ring
-theorem flow_derivative (d : Derivation ℤ A A) (ε : A →+* ℤ) (f : A) :
-    PowerSeries.derivative ℚ (flow d ε f) = flow d ε (d f) := by
-  apply D5.S1.Recurrence.Residue.QuarticEGFFixedPoint.eCoeff_ext
-  intro n
-  simp [eCoeff_derivative, eCoeff_flow, Function.iterate_succ_apply]
-private theorem flow_zero (d : Derivation ℤ A A) (ε : A →+* ℤ) : flow d ε 0 = 0 := by
-  ext n
-  simp [flow, D5.S1.Recurrence.Residue.QuarticEGFFixedPoint.encode, iterate_map_zero]
-private theorem flow_one (d : Derivation ℤ A A) (ε : A →+* ℤ) : flow d ε 1 = 1 := by
-  ext n
-  cases n with
-  | zero => simp [flow, D5.S1.Recurrence.Residue.QuarticEGFFixedPoint.encode]
-  | succ n => simp [flow, D5.S1.Recurrence.Residue.QuarticEGFFixedPoint.encode, Function.iterate_succ_apply, Derivation.map_one_eq_zero, iterate_map_zero]
-private theorem flow_add (d : Derivation ℤ A A) (ε : A →+* ℤ) (f g : A) :
-    flow d ε (f+g) = flow d ε f + flow d ε g := by
-  have hi (n : ℕ) : d^[n] (f+g) = d^[n] f + d^[n] g := by
-    exact iterate_map_add d n f g
-  ext n
-  simp [flow, D5.S1.Recurrence.Residue.QuarticEGFFixedPoint.encode, hi, add_div]
-theorem existsFlowMap (d : Derivation ℤ A A) (ε : A →+* ℤ) :
-    ∃ φ : A →+* PowerSeries ℚ, ∀ f : A, φ f = flow d ε f := by
-  exact ⟨{ toFun := flow d ε
-           map_zero' := flow_zero d ε
-           map_one' := flow_one d ε
-           map_add' := flow_add d ε
-           map_mul' := flow_mul d ε }, fun _ => rfl⟩
-noncomputable def flowMap (d : Derivation ℤ A A) (ε : A →+* ℤ) : A →+* PowerSeries ℚ :=
-  Classical.choose (existsFlowMap d ε)
-theorem flowMapApply (d : Derivation ℤ A A) (ε : A →+* ℤ) (f : A) :
-    flowMap d ε f = flow d ε f := by
-  exact Classical.choose_spec (existsFlowMap d ε) f
-theorem constantCoeff_flow (d : Derivation ℤ A A) (ε : A →+* ℤ) (f : A) :
-    constantCoeff (flow d ε f) = (ε f : ℚ) := by
-  exact D5.S1.Recurrence.Residue.QuarticEGFFixedPoint.constantCoeff_encode
-    (fun n => (ε (d^[n] f) : ℚ))
-end BalaFlow
-namespace BalaCRT
-private theorem eventual_period_multiple (a : ℕ → ℤ) (k : ℤ) (N t : ℕ)
-    (h : ∀ n, N ≤ n → Int.ModEq k (a (n+t)) (a n))
-    (j n : ℕ) (hn : N ≤ n) : Int.ModEq k (a (n+t*j)) (a n) := by
-  have hF : Function.Periodic (fun m : ℕ => a (m+N) % k) t := by
-    intro m
-    simpa only [Int.ModEq, Nat.add_right_comm] using h (m+N) (by omega)
-  have hh := (hF.nat_mul j) (n-N)
-  change a ((n-N+j*t)+N) % k = a ((n-N)+N) % k at hh
-  rw [Nat.add_right_comm (n-N) (j*t) N, Nat.sub_add_cancel hn,
-    Nat.mul_comm j t] at hh
-  exact hh
-theorem prime_power_periods_to_all_moduli (a : ℕ → ℤ)
-    (h : ∀ p r : ℕ, p.Prime → 0 < r → ∀ n : ℕ, (p^r)^2 ≤ n →
-      Int.ModEq (p^r : ℤ) (a (n+(Nat.totient (p^r))^2)) (a n)) :
-    ∀ k : ℕ, 1 ≤ k → ∃ N : ℕ, 1 ≤ N ∧ ∀ n : ℕ, N ≤ n →
-      Int.ModEq (k:ℤ) (a (n+(Nat.totient k)^2)) (a n) := by
-  intro k hk
-  refine ⟨k^2+1,by omega,?_⟩
-  intro n hn
-  rw [Int.modEq_iff_dvd,←Int.dvd_natAbs,Int.natCast_dvd_natCast]
-  apply (Nat.dvd_iff_prime_pow_dvd_dvd _ _).mpr
-  intro p r hp he
-  by_cases hr : r=0
-  · simp [hr]
-  have hsmall : (p^r)^2 ≤ n := by
-    have hle : p^r ≤ k := Nat.le_of_dvd (by omega) he
-    exact (Nat.pow_le_pow_left hle 2).trans (by omega)
-  have hlocal : ∀ m, (p^r)^2 ≤ m →
-      Int.ModEq (p^r : ℤ) (a (m+(Nat.totient (p^r))^2)) (a m) :=
-    h p r hp (by omega)
-  obtain ⟨j,hj⟩ := pow_dvd_pow_of_dvd (Nat.totient_dvd_of_dvd he) 2
-  have hm := eventual_period_multiple a (p^r : ℤ) ((p^r)^2)
-    ((Nat.totient (p^r))^2) hlocal j n hsmall
-  rw [←hj] at hm
-  rw [Int.modEq_iff_dvd,←Int.dvd_natAbs] at hm
-  exact_mod_cast hm
-end BalaCRT
-
-open D5.S1.Recurrence.Residue.IntegralEGFComposition
-def claim : Prop :=
-  ∃ S : PowerSeries ℚ,
-    PowerSeries.constantCoeff S = 0 ∧
-    PowerSeries.derivative ℚ S = (1 + S ^ 2) ^ 2 ∧
-    ∃ a : ℕ → ℤ,
-      (∀ n : ℕ, 1 ≤ n → (a n : ℚ) = eCoeff S (2 * n - 1)) ∧
-    ∀ k : ℕ, 1 ≤ k → ∃ N : ℕ, 1 ≤ N ∧
-      ∀ n : ℕ, N ≤ n →
-        Int.ModEq (k : ℤ) (a (n + (Nat.totient k) ^ 2)) (a n)
-open Polynomial BalaFlow
-noncomputable section
-private def P : Polynomial ℤ := (1+Polynomial.X^2)^2
-private def sequence (n : ℕ) : ℤ := ((Polynomial.mkDerivation ℤ P)^[2*n-1] Polynomial.X).coeff 0
-private theorem source_equation :
-    PowerSeries.derivative ℚ (flow (Polynomial.mkDerivation ℤ P) Polynomial.constantCoeff Polynomial.X) =
-      (1+(flow (Polynomial.mkDerivation ℤ P) Polynomial.constantCoeff Polynomial.X)^2)^2 := by
-  rw [flow_derivative,show (Polynomial.mkDerivation ℤ P) Polynomial.X=P from Polynomial.mkDerivation_X ℤ P]
-  rw [← flowMapApply (Polynomial.mkDerivation ℤ P) Polynomial.constantCoeff P]
-  simp only [P,map_pow,map_add,map_one]
-  simp only [flowMapApply]
-private theorem prime_power_period (p r : ℕ) (hp : p.Prime) (hr : 0<r)
-    (n : ℕ) (hn : (p^r)^2 ≤ n) :
-    Int.ModEq (p^r : ℤ) (sequence (n+(Nat.totient (p^r))^2)) (sequence n) := by
-  obtain ⟨s,rfl⟩ := Nat.exists_eq_succ_of_ne_zero (by omega : r≠0)
-  letI : Fact p.Prime := ⟨hp⟩
-  change (p^(s+1))^2≤n at hn
-  have hP : P.coeff 0=1 := by
-    change Polynomial.constantCoeff ((1+Polynomial.X^2)^2 : Polynomial ℤ)=1
-    rw [map_pow,map_add,map_one,map_pow]
-    norm_num [Polynomial.constantCoeff]
-  have hu : p^(2*s+1) ≤ (p^(s+1))^2 := by
-    rw [←pow_mul]
-    apply Nat.pow_le_pow_right hp.pos
-    omega
-  have hn0 : 1≤n := by
-    have hh := pow_pos (pow_pos hp.pos (s+1)) 2
-    omega
-  have hu' : p^(2*s+1)≤n := hu.trans hn
-  have hm : p^(2*s+1)≤2*n-1 := by omega
-  have h1 := D5.S1.Recurrence.Periodic.AutonomousDerivationTotientSquarePeriod.BalaTruncated.prime_power_derivative_period (p:=p) P hP s Polynomial.X
-    (2*n-1+(Nat.totient (p^(s+1)))^2) (by omega)
-  have h2 := D5.S1.Recurrence.Periodic.AutonomousDerivationTotientSquarePeriod.BalaTruncated.prime_power_derivative_period (p:=p) P hP s Polynomial.X (2*n-1) hm
-  have he : 2*(n+(Nat.totient (p^(s+1)))^2)-1 =
-    (2*n-1+(Nat.totient (p^(s+1)))^2)+(Nat.totient (p^(s+1)))^2 := by omega
-  simpa only [sequence,he] using h1.trans h2
-theorem result : claim := by
-  refine ⟨flow (Polynomial.mkDerivation ℤ P) Polynomial.constantCoeff Polynomial.X,?_,source_equation,sequence,?_,?_⟩
-  · simp [constantCoeff_flow]
-  · intro n _
-    exact (eCoeff_flow (Polynomial.mkDerivation ℤ P) Polynomial.constantCoeff Polynomial.X (2*n-1)).symm
-  · exact BalaCRT.prime_power_periods_to_all_moduli sequence prime_power_period
-end
-end D5.S1.Recurrence.Periodic.BalaA281180TotientSquarePeriod
-
-end
-
-
-theorem OMA.solution : type_of% @OMA.S_oeis_a281180.main :=
-  D5.S1.Recurrence.Periodic.BalaA281180TotientSquarePeriod.result
+theorem OMA.solution : type_of% @OMA.S_oeis_a281180.main := by
+  refine ⟨OMA.Bala.flow Polynomial.X, ?_, ?_, fun n => OMA.Bala.seq (2 * n - 1), ?_, ?_⟩
+  · simp [OMA.Bala.flow]
+  · rw [OMA.Bala.flow_deriv, show OMA.Bala.D Polynomial.X = (1 + Polynomial.X ^ 2) ^ 2 by
+      simp [OMA.Bala.D, OMA.Bala.DL]]
+    simp [pow_two, OMA.Bala.flow_mul, OMA.Bala.flow_add, OMA.Bala.flow_one]
+  · intro n _; exact (OMA.Bala.eCoeff_flow Polynomial.X (2 * n - 1)).symm
+  · intro k _
+    obtain ⟨N, hN⟩ := OMA.Bala.EvPer_mul (OMA.Bala.all_moduli k) 2
+    refine ⟨N + 1, by omega, fun n hn => ?_⟩
+    have hd := hN (2 * n - 1) (by omega)
+    rw [show 2 * n - 1 + k.totient ^ 2 * 2 = 2 * (n + k.totient ^ 2) - 1 by omega] at hd
+    exact (Int.modEq_iff_dvd.2 hd).symm

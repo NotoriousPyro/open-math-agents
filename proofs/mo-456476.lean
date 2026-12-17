@@ -1,41 +1,39 @@
 import OMAStatements.S_mo_456476
+import Mathlib
+
+/-!
+Original proof of `mo-456476`. The Hasse bound `|N₃ - 4| ≤ 2√3 < 4` together with `3 ∣ N₃` and
+`N₃ > 0` forces `N₃ ∈ {3, 6}`. In either case the integrality of `c₀ · (sha · c_tam) / 9 · N₃`
+says that `3` divides the integer `c₀ · sha · c_tam`, hence (3 being prime) one of the factors.
+-/
 
 theorem OMA.solution : type_of% @OMA.S_mo_456476.main := by
-  intro c_0 c_tam sha N_3 L hN_pos h3N hHasse hL ⟨k, hk⟩
-  have hsqrt : Real.sqrt 3 < 2 := by
-    rw [Real.sqrt_lt' (by norm_num : (0 : ℝ) < 2)]
-    norm_num
-  have hN_lt : (N_3 : ℝ) < 8 := by
-    have h1 : (N_3 : ℝ) - 4 ≤ 2 * Real.sqrt 3 := (abs_le.mp hHasse).2
-    linarith
-  have hN_lt_nat : N_3 < 8 := by
-    exact_mod_cast hN_lt
-  have hN_cases : N_3 = 3 ∨ N_3 = 6 := by
-    omega
-  subst hL
-  have hq : ((c_0 * sha * c_tam * N_3 : ℕ) : ℚ) = (9 * k : ℤ) := by
-    have h1 : (c_0 : ℚ) * (((sha * c_tam : ℕ) : ℚ) / 9) * (N_3 : ℚ) = (k : ℚ) := hk
-    have h2 : (c_0 : ℚ) * ((sha * c_tam : ℕ) : ℚ) * (N_3 : ℚ) = 9 * (k : ℚ) := by
-      linarith
-    push_cast at h2 ⊢
-    linarith
-  have hz : ((c_0 * sha * c_tam * N_3 : ℕ) : ℤ) = 9 * k := by
-    exact_mod_cast hq
-  have hdvd9 : 9 ∣ c_0 * sha * c_tam * N_3 := by
-    have hk_nonneg : 0 ≤ k := by
-      have : (0 : ℤ) ≤ 9 * k := by
-        rw [← hz]
-        exact Nat.cast_nonneg _
-      omega
-    refine ⟨k.toNat, ?_⟩
-    zify
-    rw [Int.toNat_of_nonneg hk_nonneg]
-    exact hz
-  have hdvd3 : 3 ∣ c_0 * sha * c_tam := by
-    rcases hN_cases with rfl | rfl <;> omega
-  have hprime3 : Nat.Prime 3 := by decide
-  rcases hprime3.dvd_mul.mp hdvd3 with h1 | h3
-  · rcases hprime3.dvd_mul.mp h1 with h0 | h2
-    · exact Or.inl h0
-    · exact Or.inr (Or.inr h2)
-  · exact Or.inr (Or.inl h3)
+  intro c_0 c_tam sha N_3 L hN h3 habs hL ⟨k, hk⟩
+  have hlt : N_3 < 8 := by
+    by_contra! h
+    have hc : (8 : ℝ) ≤ (N_3 : ℝ) := Nat.cast_le.2 h
+    rw [abs_of_nonneg (by linarith)] at habs
+    nlinarith [Real.sq_sqrt (show (0 : ℝ) ≤ 3 by norm_num)]
+  have hN' : N_3 = 3 ∨ N_3 = 6 := by interval_cases N_3 <;> omega
+  rw [hL] at hk
+  push_cast at hk
+  have hA : (3 : ℤ) ∣ ((c_0 * sha * c_tam : ℕ) : ℤ) := by
+    rcases hN' with rfl | rfl
+    · have h3q : ((c_0 * sha * c_tam : ℕ) : ℚ) = 3 * (k : ℚ) := by
+        have := congrArg (fun q : ℚ => 3 * q) hk
+        push_cast at this ⊢
+        ring_nf at this ⊢
+        linarith
+      exact ⟨k, by exact_mod_cast h3q⟩
+    · have h2q : 2 * ((c_0 * sha * c_tam : ℕ) : ℚ) = 3 * (k : ℚ) := by
+        have := congrArg (fun q : ℚ => 3 * q) hk
+        push_cast at this ⊢
+        ring_nf at this ⊢
+        linarith
+      have h2z : 2 * ((c_0 * sha * c_tam : ℕ) : ℤ) = 3 * k := by exact_mod_cast h2q
+      exact ⟨k / 2, by omega⟩
+  rcases Nat.prime_three.dvd_mul.mp (by exact_mod_cast hA) with h | h
+  · rcases Nat.prime_three.dvd_mul.mp h with h' | h'
+    · exact Or.inl h'
+    · exact Or.inr (Or.inr h')
+  · exact Or.inr (Or.inl h)
