@@ -212,7 +212,8 @@ options 36 ''
   $G add file
   tree=$($G write-tree)
   first=$($G commit-tree "$tree" -p "$seed" -m first)
-  last=$($G commit-tree "$tree" -p "$first" -m last)
+  skipped=$($G commit-tree "$tree" -p "$first" -m skipped)
+  last=$($G commit-tree "$tree" -p "$skipped" -m last)
   exec 8>../writer.lock
   timeout() {
     flock -n ../writer.lock true || return 1
@@ -230,9 +231,15 @@ options 36 ''
   simulate_failure=1 store "$seed" "$first" failed
   if git -C ../base cat-file -e "$first^{commit}" 2>/dev/null; then exit 1; fi
   store "$seed" "$first" stored
+  # A busy refresh skips one update. The following writer must be able
+  # to negotiate from its seed without waiting for a dispatcher refresh.
+  $G push -q origin "$skipped:refs/heads/main"
+  ( exec 9<../base.lock; flock -s 9; store "$first" "$skipped" busy )
+  if git -C ../base cat-file -e "$skipped^{commit}" 2>/dev/null; then exit 1; fi
   $G push -q origin "$last:refs/heads/main"
   flock 8
-  [[ $(finish_single_push "$first" "$last") == "$last" ]]
+  [[ $(finish_single_push "$skipped" "$last") == "$last" ]]
+  tail -1 ../ticks | grep -qx '#gmmainstore stored'
   # A delayed earlier writer cannot replace the newer entry.
   release_main_lock "$seed" "$first"
   cd ../work_2
